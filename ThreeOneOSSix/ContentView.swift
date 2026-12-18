@@ -82,7 +82,7 @@ struct ContentView: View {
                 .environmentObject(appState)
         }
         .alert(
-            "AiRLIFT EXTERNAL",
+            "ROBO IOS",
             isPresented: Binding(
                 get: { controller.message != nil },
                 set: { if !$0 { controller.message = nil } }
@@ -236,7 +236,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 180)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .accessibilityLabel("AiRLIFT banner")
+            .accessibilityLabel("ROBO IOS banner")
     }
 
 
@@ -442,7 +442,7 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 AppLogo(size: 52)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AiRLIFT EXTERNAL")
+                    Text("ROBO IOS")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(AppTheme.primaryText)
                     Text(language.text("common.play_beyond_limits"))
@@ -518,7 +518,7 @@ struct ContentView: View {
                 VitaProfileRow(
                     icon: "info.circle.fill",
                     title: language.text("common.name"),
-                    value: "AiRLIFT EXTERNAL"
+                    value: "ROBO IOS"
                 )
                 VitaProfileRow(
                     icon: "square.stack.3d.up.fill",
@@ -572,7 +572,7 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 AppLogo(size: 52)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AiRLIFT EXTERNAL")
+                    Text("ROBO IOS")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(AppTheme.primaryText)
                     Text(language.text("common.play_beyond_limits").uppercased())
