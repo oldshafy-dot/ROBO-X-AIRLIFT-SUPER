@@ -21,8 +21,46 @@ enum AppTheme {
 
     // Always light mode
     static var isLightMode: Bool {
-        UserDefaults.standard.string(forKey: appearanceStorageKey) == "light"
+        false
     }
+
+    // Shared theme values kept for all existing views/components.
+    static var accentDeep: Color { Color(red: 0.12, green: 0.12, blue: 0.13) }
+    static var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(red: 0.16, green: 0.16, blue: 0.17), Color.black],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+    static var pageBackground: Color { Color.black }
+    static var consoleBackground: Color { Color.white.opacity(0.045) }
+    static var card: Color { Color.white.opacity(0.08) }
+    static var cardSelected: Color { Color.white }
+    static var primaryText: Color { Color.white }
+    static var secondaryText: Color { Color.white.opacity(0.68) }
+    static var tertiaryText: Color { Color.white.opacity(0.45) }
+    static var hairline: Color { Color.white.opacity(0.12) }
+    static var controlFill: Color { Color.white.opacity(0.08) }
+    static var glassFill: Color { Color.white.opacity(0.06) }
+    static var glassBorder: Color { Color.white.opacity(0.14) }
+    static var glassCardFill: Color { Color.white.opacity(0.08) }
+
+    static let pagePadding: CGFloat = 20
+    static let sectionSpacing: CGFloat = 24
+    static let rowPadding: CGFloat = 16
+    static let pageInset: CGFloat = 20
+    static let rowIconSize: CGFloat = 17
+    static let rowIconFrame: CGFloat = 28
+    static let fileRowIconSize: CGFloat = 17
+    static let fileRowIconFrame: CGFloat = 30
+    static let fileRowHeight: CGFloat = 60
+    static let appIconSize: CGFloat = 32
+    static let emptyIconSize: CGFloat = 30
+    static let selectionIconSize: CGFloat = 18
+    static let contentCardCornerRadius: CGFloat = 18
+    static let contentCardInset: CGFloat = 16
+    static let contentCardPadding: CGFloat = 16
 }
 
 // Keep FallingStarsBackground as a no-op alias so existing call-sites compile
