@@ -15,8 +15,7 @@ struct ContentView: View {
     @State private var pendingPatchID: UUID?
     @State private var pendingOpen: Bool?
     @State private var showNotice = true
-    @State private var showSettings = false
-    @State private var profileCountdownNow = Date()
+        @State private var profileCountdownNow = Date()
     @State private var noticeMessage = "Stay connected and get the latest updates, news, and announcements right on your bot!"
     @State private var noticeURL = URL(string: "https://t.me/airliftexternal")!
 
@@ -62,6 +61,11 @@ struct ContentView: View {
                 .allowsHitTesting(tab == .info)
                 .accessibilityHidden(tab != .info)
 
+            SettingsView(embedded: true)
+                .opacity(tab == .settings ? 1 : 0)
+                .allowsHitTesting(tab == .settings)
+                .accessibilityHidden(tab != .settings)
+
             if tab == .home && showNotice {
                 LoginNoticeCard(
                     message: noticeMessage,
@@ -77,10 +81,6 @@ struct ContentView: View {
         }
         .tint(AppTheme.accent)
 .preferredColorScheme(.light)
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-                .environmentObject(appState)
-        }
         .alert(
             "ROBO IOS",
             isPresented: Binding(
@@ -451,7 +451,7 @@ struct ContentView: View {
                 }
                 Spacer(minLength: 0)
                 Button {
-                    showSettings = true
+                    tab = .settings
                 } label: {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 14, weight: .semibold))
