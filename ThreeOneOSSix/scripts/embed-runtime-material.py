@@ -166,7 +166,7 @@ def load_xcconfig_fallback() -> dict[str, str]:
     """Read public Vita settings directly from the repository xcconfig."""
     values: dict[str, str] = {}
     config_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "VitaLicensing.xcconfig")
+        os.path.join(os.path.dirname(__file__), "..", "..", "VitaLicensing.xcconfig")
     )
     if not os.path.isfile(config_path):
         return values
