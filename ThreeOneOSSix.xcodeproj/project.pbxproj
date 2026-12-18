@@ -199,7 +199,6 @@
 		AIRA013B /* VitaPatchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AIRA013F; };
 		AIRA014B /* LicenseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AIRA014F; };
 		AIRA015B /* gx_runtime.c in Sources */ = {isa = PBXBuildFile; fileRef = AIRA015F; };
-		AIRA017B /* banner.mov in Resources */ = {isa = PBXBuildFile; fileRef = AIRA017F; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -419,7 +418,6 @@
 		AIRA014F /* LicenseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseViews.swift; sourceTree = "<group>"; };
 		AIRA015F /* gx_runtime.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = gx_runtime.c; sourceTree = "<group>"; };
 		AIRA016F /* gx_runtime.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = gx_runtime.h; sourceTree = "<group>"; };
-		AIRA017F /* banner.mov */ = {isa = PBXFileReference; lastKnownFileType = file.mov; path = banner.mov; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -447,9 +445,7 @@
 			children = (
 				3105A050 /* ThreeOneOSSix-Bridging-Header.h */,
 				3105A060 /* Info.plist */,
-				3105A020 /* App.swift */,
-				AIRA017F /* banner.mov */,
-				3105A021 /* ContentView.swift */,
+				3105A020 /* App.swift */,				3105A021 /* ContentView.swift */,
 				3105A403 /* exploit */,
 				3105A404 /* views */,
 				3105A405 /* helpers */,
@@ -758,9 +754,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3105A211,
-				3105A228,
-				AIRA017B /* banner.mov in Resources */,
-			);
+				3105A228,			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
