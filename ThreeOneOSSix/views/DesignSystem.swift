@@ -11,63 +11,17 @@ enum AppTheme {
     static let streamerModeStorageKey = "airliftStreamerMode"
     static let appearanceStorageKey  = "airliftAppearance"
     // Fixed values – not read from storage
-    static let defaultAccentHex      = "#1A1A1A"
-    static let defaultAppearance     = "light"
+    static let defaultAccentHex = "#F2F2F2"
+    static let defaultAppearance = "dark"
 
     // FIXED accent: deep charcoal/black – diamond-glass monochrome
-    static var accent: Color { Color(red: 0.10, green: 0.10, blue: 0.11) }
-    static var accentDeep: Color { Color(red: 0.18, green: 0.18, blue: 0.20) }
-    static var accentGradient: LinearGradient {
-        LinearGradient(
-            colors: [Color(red: 0.22, green: 0.22, blue: 0.24),
-                     Color(red: 0.10, green: 0.10, blue: 0.12)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+    static var accent: Color {
+        Color(hex: defaultAccentHex)
     }
 
     // Always light mode
-    static var isLightMode: Bool { true }
-
-    // White/ice background
-    static var pageBackground: Color { Color(red: 0.96, green: 0.97, blue: 0.98) }
-    static var consoleBackground: Color { Color.black.opacity(0.045) }
-
-    // Glass cards – white frosted
-    static var card: Color { Color.white.opacity(0.72) }
-    static var cardSelected: Color { accent }
-    static var primaryText: Color { Color(red: 0.08, green: 0.08, blue: 0.10) }
-    static var secondaryText: Color { Color(red: 0.40, green: 0.40, blue: 0.44) }
-    static var tertiaryText: Color { Color(red: 0.60, green: 0.60, blue: 0.64) }
-    static var hairline: Color { Color.black.opacity(0.09) }
-    static var controlFill: Color { Color.black.opacity(0.05) }
-
-    // Glass overlay tints
-    static var glassFill: Color { Color.white.opacity(0.55) }
-    static var glassBorder: Color { Color.white.opacity(0.70) }
-    static var glassCardFill: Color { Color.white.opacity(0.65) }
-
-    static let pagePadding: CGFloat         = 20
-    static let sectionSpacing: CGFloat      = 24
-    static let rowPadding: CGFloat          = 16
-    static let pageInset: CGFloat           = 20
-    static let rowIconSize: CGFloat         = 17
-    static let rowIconFrame: CGFloat        = 28
-    static let fileRowIconSize: CGFloat     = 17
-    static let fileRowIconFrame: CGFloat    = 30
-    static let fileRowHeight: CGFloat       = 60
-    static let appIconSize: CGFloat         = 32
-    static let emptyIconSize: CGFloat       = 30
-    static let selectionIconSize: CGFloat   = 18
-    static let contentCardCornerRadius: CGFloat = 18
-    static let contentCardInset: CGFloat    = 16
-    static let contentCardPadding: CGFloat  = 16
-}
-
-// MARK: - Glass Card Background (replaces FallingStarsBackground)
-struct GlassPageBackground: View {
-    var body: some View {
-        AppTheme.pageBackground.ignoresSafeArea()
+    static var isLightMode: Bool {
+        UserDefaults.standard.string(forKey: appearanceStorageKey) == "light"
     }
 }
 
