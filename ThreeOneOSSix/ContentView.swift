@@ -161,8 +161,6 @@ struct ContentView: View {
             }
             .padding(.bottom, 10)
 
-            banner
-                .padding(.bottom, 14)
             VStack(spacing: 0) {
                 ForEach(availableGames) { game in
                     Button {
@@ -224,21 +222,9 @@ struct ContentView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppTheme.accent)
             }
-            banner
             functionList(items(for: game))
         }
     }
-
-    // Always use the single "banner" video – no color-based switching
-    private var banner: some View {
-        VitaBannerVideo(isPlaying: true, resourceName: "banner")
-            .id("banner")
-            .frame(maxWidth: .infinity)
-            .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .accessibilityLabel("ROBO IOS banner")
-    }
-
 
     private func functionList(
         _ rows: [PatchLibraryItem],
