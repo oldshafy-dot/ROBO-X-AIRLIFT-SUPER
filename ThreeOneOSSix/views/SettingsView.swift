@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Settings (language only – no color picker, no theme toggle)
 struct SettingsView: View {
     let licenseScreen: Bool
+    let embedded: Bool
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage(AppLanguage.storageKey) private var savedLanguageCode = AppLanguage.english.rawValue
@@ -11,8 +12,9 @@ struct SettingsView: View {
     @State private var draftLanguageCode = AppLanguage.english.rawValue
     @State private var showSaved = false
 
-    init(licenseScreen: Bool = false) {
+    init(licenseScreen: Bool = false, embedded: Bool = false) {
         self.licenseScreen = licenseScreen
+        self.embedded = embedded
     }
 
     private var language: AppLanguage {
@@ -53,7 +55,7 @@ struct SettingsView: View {
     // MARK: Header
     private var header: some View {
         HStack(spacing: 12) {
-            Button { dismiss() } label: {
+            if !embedded { Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
@@ -62,6 +64,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(language.text("common.back"))
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("ROBO IOS")
