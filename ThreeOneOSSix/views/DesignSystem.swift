@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-// MARK: - AiRLIFT EXTERNAL Design System
+// MARK: - ROBO IOS Design System
 // Monochrome diamond-glass theme – always light, no accent color switching.
 
 enum AppTheme {
@@ -173,7 +173,7 @@ struct AppSearchField: View {
     }
 }
 
-// MARK: - App Logo (uses AiRLIFT asset)
+// MARK: - App Logo
 struct AppLogo: View {
     var size: CGFloat = 44
     var body: some View {
@@ -206,7 +206,7 @@ struct VitaTitleWordmark: View {
     var body: some View {
         VStack(spacing: 6) {
             AppLogo(size: 72)
-            Text("AiRLIFT EXTERNAL")
+            Text("ROBO IOS")
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
                 .foregroundStyle(AppTheme.primaryText)
             Text("SECURITY SYSTEM")
@@ -215,7 +215,7 @@ struct VitaTitleWordmark: View {
                 .foregroundStyle(AppTheme.secondaryText)
         }
         .frame(maxWidth: maxWidth, alignment: .center)
-        .accessibilityLabel("AiRLIFT EXTERNAL")
+        .accessibilityLabel("ROBO IOS")
     }
 }
 
@@ -313,7 +313,7 @@ struct VitaSectionHeader: View {
     }
 }
 
-// MARK: - Liquid tab bar (glass style)
+// MARK: - Liquid tab bar
 struct VitaLiquidTabBar: View {
     @Binding var selection: VitaTab
     @Environment(\.appLanguage) private var language
@@ -508,7 +508,7 @@ extension Color {
     }
 }
 
-// MARK: - Streamer overlay (updated branding)
+// MARK: - Streamer overlay
 struct StreamerPrivacyOverlay: View {
     @Environment(\.appLanguage) private var language
 
@@ -517,7 +517,7 @@ struct StreamerPrivacyOverlay: View {
             AppTheme.pageBackground.ignoresSafeArea()
             VStack(spacing: 16) {
                 AppLogo(size: 60)
-                Text("AiRLIFT EXTERNAL")
+                Text("ROBO IOS")
                     .font(.system(size: 27, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                 Text(language.text("license.streamer_mode"))
