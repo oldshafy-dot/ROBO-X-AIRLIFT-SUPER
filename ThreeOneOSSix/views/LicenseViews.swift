@@ -289,7 +289,9 @@ struct LoginNoticeCard: View {
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
-                    Button(action: onClose) {
+                    Button {
+                        onClose()
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(AppTheme.secondaryText)
