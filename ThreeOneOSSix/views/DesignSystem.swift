@@ -362,19 +362,19 @@ struct VitaLiquidTabBar: View {
                     .font(.system(size: 14, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
                     .frame(width: 18, height: 18)
-                Text(language.text(tab == .home ? "common.functions" : "tab.account"))
+                Text(language.text(tabTitleKey(tab)))
                     .font(.system(size: 12, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? Color.white : AppTheme.secondaryText)
+            .foregroundStyle(selected ? AppTheme.primaryText : Color.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 if selected {
                     Capsule()
-                        .fill(AppTheme.accent)
+                        .fill(Color.white)
                         .matchedGeometryEffect(id: "selected-tab", in: selectedTab)
                 }
             }
@@ -382,8 +382,16 @@ struct VitaLiquidTabBar: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(language.text(tab == .home ? "common.functions" : "tab.account"))
+        .accessibilityLabel(language.text(tabTitleKey(tab)))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func tabTitleKey(_ tab: VitaTab) -> String {
+        switch tab {
+        case .home: return "common.functions"
+        case .info: return "tab.account"
+        case .settings: return "common.settings"
+        }
     }
 }
 
@@ -569,11 +577,13 @@ struct ContentGameIcon: View {
 enum VitaTab: Int, CaseIterable, Hashable {
     case home
     case info
+    case settings
 
     var title: String {
         switch self {
         case .home: return "Functions"
         case .info: return "Account"
+        case .settings: return "Settings"
         }
     }
 
@@ -581,6 +591,7 @@ enum VitaTab: Int, CaseIterable, Hashable {
         switch self {
         case .home: return "slider.horizontal.3"
         case .info: return "person.crop.circle"
+        case .settings: return "gearshape"
         }
     }
 
@@ -588,6 +599,7 @@ enum VitaTab: Int, CaseIterable, Hashable {
         switch self {
         case .home: return "slider.horizontal.3"
         case .info: return "person.crop.circle.fill"
+        case .settings: return "gearshape.fill"
         }
     }
 }
