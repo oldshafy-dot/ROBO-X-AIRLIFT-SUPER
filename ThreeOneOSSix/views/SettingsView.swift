@@ -64,7 +64,7 @@ struct SettingsView: View {
             .accessibilityLabel(language.text("common.back"))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("AiRLIFT EXTERNAL")
+                Text("ROBO IOS")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                 Text(language.text("settings.subtitle"))
