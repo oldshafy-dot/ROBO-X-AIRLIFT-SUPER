@@ -698,6 +698,11 @@ struct ContentView: View {
                 applyPendingOpenIfNeeded()
             }
         } else if status.isFailed, pendingOpen != nil {
+            if case .failed(let method, let code) = status {
+                log("patch: device preparation failed method=\(method) code=\(code)")
+            } else {
+                log("patch: device preparation failed")
+            }
             pendingPatchID = nil
             pendingOpen = nil
             controller.message = language.text("license.device_preparation_failed")
