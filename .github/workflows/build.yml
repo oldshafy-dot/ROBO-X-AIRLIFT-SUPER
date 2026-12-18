@@ -22,6 +22,11 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      - name: Generate runtime license material
+        run: |
+          set -euo pipefail
+          python3 ThreeOneOSSix/scripts/embed-runtime-material.py ThreeOneOSSix/helpers/RuntimeMaterial.generated.swift
+
       - name: Build unsigned app
         run: |
           set -euo pipefail
