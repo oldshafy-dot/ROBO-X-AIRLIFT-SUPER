@@ -119,21 +119,29 @@ final class VitaPatchController: ObservableObject {
         Task {
             var failure: String?
             do {
+                log("patch: selected \(displayName); requesting write authorization")
                 guard let permit else { throw LicenseClientError.unauthorized }
                 try await permit(item.id, packageData, open)
+                log("patch: write authorization accepted")
                 try RuntimePermit.assertReady()
+                log("patch: runtime permit ready")
                 if open {
+                    log("patch: applying \(displayName)")
                     _ = try DevicePatchService.apply(project: decoded.project)
                 } else if let receipt {
+                    log("patch: restoring \(displayName)")
                     try DevicePatchService.restore(
                         receipt: receipt,
                         allowChangedTargets: true
                     )
                 }
+                log("patch: operation completed for \(displayName)")
             } catch let error as PatchPackageError {
                 failure = error.errorDescription ?? error.localizedDescription
+                log("patch: package operation failed for \(displayName): \(failure ?? "unknown")")
             } catch {
                 failure = error.localizedDescription
+                log("patch: operation failed for \(displayName): \(failure ?? "unknown")")
             }
 
             let currentReceipts = Dictionary(uniqueKeysWithValues: items.compactMap { candidate in
