@@ -436,7 +436,9 @@ final class VitaBannerPlayerView: UIView {
 
     func load() {
         guard player == nil,
-              let url = Bundle.main.url(forResource: resourceName, withExtension: "mov")
+              let url = Bundle.main.url(forResource: resourceName, withExtension: "mp4")
+                ?? Bundle.main.url(forResource: resourceName, withExtension: "mov")
+                ?? Bundle.main.url(forResource: "background", withExtension: "mp4")
                 ?? Bundle.main.url(forResource: "banner", withExtension: "mov") else {
             backgroundColor = UIColor(red: 0.96, green: 0.97, blue: 0.98, alpha: 1)
             return
