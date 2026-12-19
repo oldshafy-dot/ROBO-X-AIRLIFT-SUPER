@@ -328,6 +328,16 @@ final class LicenseSessionController: ObservableObject {
         )
     }
 
+    /// Unbind the current device from the authenticated license, then clear the local session.
+    func resetDevice() async throws {
+        guard let api else { throw LicenseClientError.unconfigured("Unavailable.") }
+        isWorking = true
+        defer { isWorking = false }
+        let token = try await authorizedAccessToken()
+        _ = try await api.resetDevice(accessToken: token)
+        logout()
+    }
+
     func fetchCategories(bundleID: String) async throws -> ContentCategoriesResponse {
         guard let api else {
             throw LicenseClientError.unconfigured("Unavailable.")
