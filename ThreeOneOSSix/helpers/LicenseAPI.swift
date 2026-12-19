@@ -256,6 +256,33 @@ final class AccessChannel {
         }
     }
 
+    func categories(
+        accessToken: String,
+        bundleID: String
+    ) async throws -> ContentCategoriesResponse {
+        var request = URLRequest(url: try endpoint(
+            path: "/v1/categories",
+            query: [
+                URLQueryItem(name: "bundle_id", value: bundleID)
+            ]
+        ))
+        request.httpMethod = "GET"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        let box = try RuntimeBox.make(publicKey: configuration.responsePublicKey)
+        request.setValue(box.headerValue(), forHTTPHeaderField: Self.wrapHeader)
+        try addDeviceProof(to: &request)
+        let (data, response) = try await perform(request)
+        let inner = try box.unpack(data, publicKey: configuration.responsePublicKey)
+        try validate(response: response, data: inner)
+        do {
+            return try decoder.decode(ContentCategoriesResponse.self, from: inner)
+        } catch {
+            throw LicenseClientError.invalidResponse
+        }
+    }
+
     func downloadPackage(
         at url: URL,
         accessToken: String,
