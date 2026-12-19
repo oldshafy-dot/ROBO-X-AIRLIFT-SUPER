@@ -29,6 +29,21 @@ struct ContentFunctionMetadata: Codable, Equatable {
         self.subcategory = subcategory
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case name, description, icon, game, sort, category, subcategory
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decode(String.self, forKey: .description)
+        icon = try container.decodeIfPresent(String.self, forKey: .icon)
+        game = try container.decodeIfPresent(String.self, forKey: .game)
+        sort = try container.decodeIfPresent(Int.self, forKey: .sort)
+        category = try container.decodeIfPresent(String.self, forKey: .category)
+        subcategory = try container.decodeIfPresent(String.self, forKey: .subcategory)
+    }
+
     var gameSlug: String {
         let raw = (game ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
