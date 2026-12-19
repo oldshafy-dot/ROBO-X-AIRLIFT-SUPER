@@ -17,7 +17,8 @@ struct ContentView: View {
     @State private var pendingPatchID: UUID?
     @State private var pendingOpen: Bool?
     @State private var showNotice = true
-        @State private var profileCountdownNow = Date()
+    @State private var showResetConfirmation = false
+    @State private var profileCountdownNow = Date()
     @State private var noticeMessage = "Stay connected and get the latest updates, news, and announcements right on your bot!"
     @State private var noticeURL = URL(string: "https://t.me/airliftexternal")!
 
@@ -58,8 +59,11 @@ struct ContentView: View {
 
         items
             .filter { item in
-                ContentFunctionMetadataStore.metadata(for: item.id)?.gameSlug ?? "free-fire"
-                    == game.slug
+                guard (ContentFunctionMetadataStore.metadata(for: item.id)?.gameSlug ?? "free-fire") == game.slug else {
+                    return false
+                }
+                guard let packageIDs else { return true }
+                return packageIDs.contains(item.id.uuidString.lowercased())
             }
             .sorted { left, right in
                 let leftSort = ContentFunctionMetadataStore.metadata(for: left.id)?.sort ?? .max
@@ -689,8 +693,51 @@ struct ContentView: View {
                 )
             }
 
-            // ACCOUNT section – Log Out only
             profileSection(language.text("common.account")) {
+                Button {
+                    showResetConfirmation = true
+                } label: {
+                    HStack(spacing: 12) {
+                        VitaProfileIcon(systemName: "arrow.triangle.2.circlepath", tint: AppTheme.accent)
+                        Text("Reset Device")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppTheme.accent)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(AppTheme.tertiaryText)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .frame(minHeight: 56)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .confirmationDialog(
+                    "Reset Device?",
+                    isPresented: $showResetConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("Reset Device", role: .destructive) {
+                        Task {
+                            do {
+                                try await licenseSession.resetDevice()
+                            } catch {
+                                log("license: device reset failed: \(error.localizedDescription)")
+                            }
+                        }
+                    }
+                    Button("Cancel", role: .cancel) { }
+                } message: {
+                    Text("This removes the current device binding so this key can be bound to another device.")
+                }
+
+                Text("Resetting removes the current device binding. You can bind this key to another device afterward.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+
                 Button {
                     licenseSession.logout()
                 } label: {
