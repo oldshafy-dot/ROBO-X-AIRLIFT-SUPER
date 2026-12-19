@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var selectedSubcategoryID: String?
     @State private var pendingPatchID: UUID?
     @State private var pendingOpen: Bool?
-    @State private var showNotice = true
+    @State private var showNotice = false
     @State private var showResetConfirmation = false
      @State private var showSignOutConfirmation = false
     @State private var profileCountdownNow = Date()
@@ -176,11 +176,11 @@ struct ContentView: View {
             await contentUpdates.refreshCategories(for: game, session: licenseSession)
         }
         .task {
+            showNotice = false
             if let notice = await licenseSession.loginNotice() {
                 noticeMessage = notice.message
                 noticeURL = notice.url
-            } else {
-                showNotice = false
+                showNotice = true
             }
         }
     }
