@@ -52,7 +52,14 @@ struct ContentView: View {
 
     private func directFunctionIDs(for game: ContentGameDescriptor) -> Set<String> {
         _ = game
-        return contentUpdates.directFunctionIDs
+        let categorized = Set(
+            contentUpdates.categories
+                .flatMap { category in
+                    category.functions + category.subcategories.flatMap(\.functions)
+                }
+                .compactMap { UUID(uuidString: $0.packageID)?.uuidString.lowercased() }
+        )
+        return contentUpdates.directFunctionIDs.subtracting(categorized)
     }
 
     private func items(for game: ContentGameDescriptor, packageIDs: Set<String>? = nil) -> [PatchLibraryItem] {
