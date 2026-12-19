@@ -289,7 +289,9 @@ final class ContentUpdateController: ObservableObject {
                             game: package.game?.trimmingCharacters(
                                 in: .whitespacesAndNewlines
                             ),
-                            sort: package.sort
+                            sort: package.sort,
+                            category: package.category,
+                            subcategory: package.subcategory
                         ),
                         for: packageID
                     )
