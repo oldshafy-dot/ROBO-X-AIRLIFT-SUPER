@@ -215,7 +215,7 @@ final class VitaPatchController: ObservableObject {
                 DispatchQueue.main.async {
                     self.receipts = currentReceipts
                     self.isWorking = false
-                    self.canCleanRolledBackMemory = failure?.localizedCaseInsensitiveContains("Any earlier writes were rolled back") == true
+                    self.canCleanRolledBackMemory = failure?.localizedCaseInsensitiveContains("earlier writes") == true && failure?.localizedCaseInsensitiveContains("rolled back") == true
                     self.message = failure ?? (
                         open ? "\(displayName) is open." : "\(displayName) is closed."
                     )
