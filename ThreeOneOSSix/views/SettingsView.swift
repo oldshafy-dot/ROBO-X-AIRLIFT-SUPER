@@ -24,7 +24,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.pageBackground.ignoresSafeArea()
+                if embedded {
+                    Color.clear.ignoresSafeArea()
+                } else {
+                    AppTheme.pageBackground.ignoresSafeArea()
+                    VitaBannerVideo(isPlaying: true, resourceName: "background")
+                        .ignoresSafeArea()
+                        .scaleEffect(1.04)
+                    Color.black.opacity(0.16).ignoresSafeArea()
+                    FallingStarsBackground()
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         header
