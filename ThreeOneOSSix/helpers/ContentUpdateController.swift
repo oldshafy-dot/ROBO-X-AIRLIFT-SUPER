@@ -8,19 +8,25 @@ struct ContentFunctionMetadata: Codable, Equatable {
     let icon: String?
     let game: String?
     let sort: Int?
+    let category: String?
+    let subcategory: String?
 
     init(
         name: String,
         description: String,
         icon: String? = nil,
         game: String? = nil,
-        sort: Int? = nil
+        sort: Int? = nil,
+        category: String? = nil,
+        subcategory: String? = nil
     ) {
         self.name = name
         self.description = description
         self.icon = icon
         self.game = game
         self.sort = sort
+        self.category = category
+        self.subcategory = subcategory
     }
 
     var gameSlug: String {
@@ -86,6 +92,8 @@ final class ContentUpdateController: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var lastInstalledVersion: String?
     @Published private(set) var games: [ContentGameDescriptor]
+    @Published private(set) var categories: [ContentCategoryDescriptor] = []
+    @Published private(set) var directFunctionIDs: Set<String> = []
     @Published private(set) var hasVerifiedPolicy = false
     @Published private(set) var integrityCompromised = false
 
@@ -100,6 +108,12 @@ final class ContentUpdateController: ObservableObject {
                 from: data
             )
         }
+        if let data = UserDefaults.standard.data(forKey: "airlift.content.categories.v1"),
+           let saved = try? JSONDecoder().decode(ContentCategoriesResponse.self, from: data) {
+            categories = saved.categories
+            directFunctionIDs = Set(saved.directFunctions.map { $0.packageID.lowercased() })
+        }
+
         if let data = UserDefaults.standard.data(forKey: Self.gamesKey),
            let saved = try? JSONDecoder().decode([ContentGameDescriptor].self, from: data),
            !saved.isEmpty {
@@ -165,6 +179,25 @@ final class ContentUpdateController: ObservableObject {
             hasVerifiedPolicy = false
             lastCheckAt = nil
             errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshCategories(
+        for game: ContentGameDescriptor,
+        session: LicenseSessionController
+    ) async {
+        do {
+            let response = try await session.fetchCategories(bundleID: game.bundleID)
+            guard !Task.isCancelled else { return }
+            categories = response.categories
+            directFunctionIDs = Set(response.directFunctions.map { $0.packageID.lowercased() })
+            if let data = try? JSONEncoder().encode(response) {
+                UserDefaults.standard.set(data, forKey: "airlift.content.categories.v1")
+            }
+        } catch {
+            if !Task.isCancelled {
+                log("content: categories request failed")
+            }
         }
     }
 
@@ -285,6 +318,15 @@ final class ContentUpdateController: ObservableObject {
         }
         lastInstalledVersion = manifest.version
         store.reload()
+    }
+
+    private func applyCategories(from snapshot: ContentCategoriesResponse?) {
+        guard let snapshot else { return }
+        categories = snapshot.categories
+        directFunctionIDs = Set(snapshot.directFunctions.map { $0.packageID.lowercased() })
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: "airlift.content.categories.v1")
+        }
     }
 
     private func verify(
