@@ -8,13 +8,12 @@ struct LicenseGateView: View {
 
     private var launchSupported: Bool {
         let v = AppInfo.versionTuple
-        return ExploitSupportPolicy.isUILaunchSupported(
+        return ExploitSupportPolicy.isSupported(
             major: v.major,
             minor: v.minor,
             patch: v.patch
         )
     }
-
     var body: some View {
         Group {
             if !launchSupported {
