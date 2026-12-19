@@ -40,6 +40,16 @@ enum ExploitRetryPolicy {
 }
 
 enum ExploitSupportPolicy {
+    /// Hard launch floor for the current release line.
+    /// Devices below iOS 26.6.0 stop at launch and never enter access preparation.
+    static let minimumSupportedIOS = (major: 26, minor: 6, patch: 0)
+
+    /// Known freeze builds are refused before any access-preparation work.
+    static let blockedIOSVersions: Set<String> = [
+        "27.0.1",
+        "27.2.1"
+    ]
+
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.1"
 
@@ -166,6 +176,12 @@ enum ExploitSupportPolicy {
         build: String,
         isA10: Bool = false
     ) -> Bool {
+        if (major, minor, patch) < minimumSupportedIOS {
+            return false
+        }
+        if blockedIOSVersions.contains("\(major).\(minor).\(patch)") {
+            return false
+        }
         if supportsKernelExploit(major: major, minor: minor, patch: patch, isA10: isA10) {
             return true
         }
