@@ -24,16 +24,14 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                if embedded {
-                    Color.clear.ignoresSafeArea()
-                } else {
+                if !embedded {
                     AppTheme.pageBackground.ignoresSafeArea()
                     VitaBannerVideo(isPlaying: true, resourceName: "background")
                         .ignoresSafeArea()
                         .scaleEffect(1.04)
                     Color.black.opacity(0.16).ignoresSafeArea()
-                    FallingStarsBackground()
                 }
+                Color.clear.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         header
@@ -53,6 +51,7 @@ struct SettingsView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
+        .background(Color.clear)
         .preferredColorScheme(.light)
         .onAppear {
             let validLanguage = AppLanguage(rawValue: savedLanguageCode)
