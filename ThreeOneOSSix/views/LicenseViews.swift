@@ -273,12 +273,11 @@ struct LicenseActivationView: View {
                                     .foregroundStyle(.black)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 56)
-                                    .background(AppTheme.accent, in: Capsule())
+                                     .background(Color.white, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(session.isWorking || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                                .opacity(licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.55 : 1)
-                                .padding(.top, 10)
+                                 .padding(.top, 10)
 
                                 Text("No key? Contact your seller.")
                                     .font(.system(size: 12, weight: .medium))
