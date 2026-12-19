@@ -71,6 +71,14 @@ enum DevicePatchService {
         }
     }
 
+    /// Cleans only journals already marked rolled back/restored.
+    /// It never removes an active or prepared transaction.
+    static func cleanRolledBackTransactions() throws -> Int {
+        try PatchTransaction.cleanRolledBackTransactions(
+            backupRoot: try PatchProjectLibrary.backupRootURL()
+        )
+    }
+
     static func latestReceipt(projectID: UUID) -> PatchTransactionReceipt? {
         guard let backupRoot = try? PatchProjectLibrary.backupRootURL() else { return nil }
         return PatchTransaction.latestReceipt(projectID: projectID, backupRoot: backupRoot)
