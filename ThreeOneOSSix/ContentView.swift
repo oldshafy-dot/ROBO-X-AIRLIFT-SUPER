@@ -166,6 +166,12 @@ struct ContentView: View {
             }
         }
         .onChange(of: appState.exploitStatus) { handlePreparationChange($0) }
+        .onChange(of: controller.isWorking) { working in
+            if !working && !appState.kernelExploitRunning {
+                pendingPatchID = nil
+                pendingOpen = nil
+            }
+        }
         .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
             Task { await contentUpdates.checkForUpdates(session: licenseSession, store: store) }
@@ -445,7 +451,7 @@ struct ContentView: View {
 
     private func functionRow(_ item: PatchLibraryItem) -> some View {
         let open = controller.isOpen(item)
-        let waiting = pendingPatchID == item.id && pendingOpen != nil
+        let waiting = pendingPatchID == item.id && pendingOpen != nil && (appState.kernelExploitRunning || controller.isWorking)
         let name = BundledFunctionCatalog.displayName(for: item)
         let rawDescription = ContentFunctionMetadataStore.metadata(for: item.id)?.description ?? ""
         let description = rawDescription.contains("|")
@@ -492,7 +498,7 @@ struct ContentView: View {
 
     private func skinCard(_ item: PatchLibraryItem) -> some View {
         let open = controller.isOpen(item)
-        let waiting = pendingPatchID == item.id && pendingOpen != nil
+        let waiting = pendingPatchID == item.id && pendingOpen != nil && (appState.kernelExploitRunning || controller.isWorking)
         let name = BundledFunctionCatalog.displayName(for: item)
         let icon = ContentFunctionMetadataStore.metadata(for: item.id)?.icon
 
@@ -939,12 +945,15 @@ struct ContentView: View {
             controller.message = language.text("license.required")
             return
         }
+
+        pendingPatchID = item.id
+        pendingOpen = open
+
         if appState.kernelExploitApplicable && !appState.exploitStatus.isSuccess {
-            pendingPatchID = item.id
-            pendingOpen = open
             appState.runKernelExploitIfNeeded()
             return
         }
+
         controller.setOpen(open, item: item, items: items)
     }
 
@@ -972,8 +981,6 @@ struct ContentView: View {
         guard let pendingOpen,
               let pendingPatchID,
               let item = items.first(where: { $0.id == pendingPatchID }) else { return }
-        self.pendingPatchID = nil
-        self.pendingOpen = nil
         controller.setOpen(pendingOpen, item: item, items: items)
     }
 }
