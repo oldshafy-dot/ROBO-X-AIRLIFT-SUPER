@@ -6,33 +6,52 @@ struct LicenseGateView: View {
     @EnvironmentObject private var updates: ContentUpdateController
     @EnvironmentObject private var store: PatchProjectStore
 
+    private var launchSupported: Bool {
+        let v = AppInfo.versionTuple
+        return ExploitSupportPolicy.isSupported(
+            major: v.major,
+            minor: v.minor,
+            patch: v.patch,
+            build: AppInfo.osBuild,
+            isA10: DeviceCPU.isA10
+        )
+    }
+
     var body: some View {
         Group {
-            switch session.state {
-            case .loading:
-                AppLaunchLoadingView()
-            case .unconfigured(_):
-                if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17 {
-                    LicenseActivationView()
-                } else {
-                    Color.clear.onAppear { RuntimeGuard.seal() }
-                }
-            case .signedOut:
-                LicenseActivationView()
-            case .authenticated:
-                if session.hasLiveAuthority {
-                    authenticatedRoot
-                } else if updates.integrityCompromised {
-                    Color.clear.onAppear { RuntimeGuard.rejectTamper() }
-                } else {
+            if !launchSupported {
+                UnsupportedOSLaunchView()
+            } else {
+                switch session.state {
+                case .loading:
                     AppLaunchLoadingView()
+                case .unconfigured(_):
+                    if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17 {
+                        LicenseActivationView()
+                    } else {
+                        Color.clear.onAppear { RuntimeGuard.seal() }
+                    }
+                case .signedOut:
+                    LicenseActivationView()
+                case .authenticated:
+                    if session.hasLiveAuthority {
+                        authenticatedRoot
+                    } else if updates.integrityCompromised {
+                        Color.clear.onAppear { RuntimeGuard.rejectTamper() }
+                    } else {
+                        AppLaunchLoadingView()
+                    }
+                case .blocked(let message):
+                    LicenseBlockedView(message: message)
                 }
-            case .blocked(let message):
-                LicenseBlockedView(message: message)
             }
         }
         .preferredColorScheme(.light)
         .task {
+            // Unsupported builds must never start the license/session work or
+            // the access-preparation path. This keeps the launch screen
+            // responsive on known-problematic OS releases.
+            guard launchSupported else { return }
             await session.startIfNeeded()
             await session.renewAuthorityIfNeeded()
             while !Task.isCancelled {
@@ -52,6 +71,36 @@ struct LicenseGateView: View {
             ContentView()
         } else {
             ContentPolicyVerificationView()
+        }
+    }
+}
+
+// MARK: - Unsupported OS launch gate
+private struct UnsupportedOSLaunchView: View {
+    var body: some View {
+        ZStack {
+            AppTheme.pageBackground.ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 54, weight: .semibold))
+                    .foregroundStyle(.red)
+
+                Text("Unsupported iOS")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(AppTheme.primaryText)
+
+                Text("This version of Robo requires iOS 26.6.0 or later.")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+
+                Text("iOS \(AppInfo.osVersion) is not supported. The app will not start access preparation on this device.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(AppTheme.tertiaryText)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(28)
+            .frame(maxWidth: 420)
         }
     }
 }
