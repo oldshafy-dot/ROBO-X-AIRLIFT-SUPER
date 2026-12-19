@@ -448,6 +448,10 @@ private struct LicenseMessagePage<Actions: View>: View {
     var body: some View {
         ZStack {
             AppTheme.pageBackground.ignoresSafeArea()
+            VitaBannerVideo(isPlaying: true, resourceName: "background")
+                .ignoresSafeArea()
+                .scaleEffect(1.04)
+            Color.black.opacity(0.16).ignoresSafeArea()
             VStack(spacing: 18) {
                 Image(systemName: icon)
                     .font(.system(size: 36, weight: .medium))
