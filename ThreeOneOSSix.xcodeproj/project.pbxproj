@@ -199,6 +199,7 @@
 		AIRA013B /* VitaPatchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AIRA013F; };
 		AIRA014B /* LicenseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AIRA014F; };
 		AIRA015B /* gx_runtime.c in Sources */ = {isa = PBXBuildFile; fileRef = AIRA015F; };
+		AIRA020B /* background.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = AIRA020F; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -417,6 +418,7 @@
 		AIRA013F /* VitaPatchController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VitaPatchController.swift; sourceTree = "<group>"; };
 		AIRA014F /* LicenseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseViews.swift; sourceTree = "<group>"; };
 		AIRA015F /* gx_runtime.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = gx_runtime.c; sourceTree = "<group>"; };
+		AIRA020F /* background.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "Resources/background.mp4"; sourceTree = "<group>"; };
 		AIRA016F /* gx_runtime.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = gx_runtime.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -453,6 +455,7 @@
 				3106W032 /* ThreeOneOSSix.entitlements */,
 				3105A120 /* Localizable.strings */,
 				3105A031 /* Assets.xcassets */,
+				AIRA020F /* background.mp4 */,
 			);
 			path = ThreeOneOSSix;
 			sourceTree = "<group>";
