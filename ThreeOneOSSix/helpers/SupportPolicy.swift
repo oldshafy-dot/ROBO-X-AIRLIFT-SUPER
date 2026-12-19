@@ -45,10 +45,10 @@ enum ExploitSupportPolicy {
     static let minimumSupportedIOS = (major: 26, minor: 6, patch: 0)
 
     /// Known freeze builds are refused before any access-preparation work.
-    static let blockedIOSVersions: Set<String> = [
-        "27.0.1",
-        "27.2.1"
-    ]
+    // No newer iOS builds are hard-blocked here. The minimum supported
+    // launch version is 26.6.0; actual access capability remains determined
+    // by the verified backend checks below.
+    static let blockedIOSVersions: Set<String> = []
 
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.1"
