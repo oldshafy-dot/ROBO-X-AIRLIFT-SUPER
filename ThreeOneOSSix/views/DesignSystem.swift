@@ -441,8 +441,8 @@ final class VitaBannerPlayerView: UIView {
         let queue = AVQueuePlayer(items: [])
         queue.automaticallyWaitsToMinimizeStalling = false
         queue.actionAtItemEnd = .none
-        queue.isMuted = true
-        queue.volume = 0
+        queue.isMuted = false
+        queue.volume = 1
         looper = AVPlayerLooper(player: queue, templateItem: item)
         player = queue
         playerLayerView.player = queue
@@ -455,8 +455,8 @@ final class VitaBannerPlayerView: UIView {
         if playing {
             if player == nil { load() }
             playerLayerView.player = player
-            player?.isMuted = true
-            player?.volume = 0
+            player?.isMuted = false
+            player?.volume = 1
             player?.play()
         } else {
             player?.pause()
