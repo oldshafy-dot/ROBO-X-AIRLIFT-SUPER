@@ -8,10 +8,12 @@ struct LicenseGateView: View {
 
     private var launchSupported: Bool {
         let v = AppInfo.versionTuple
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         return ExploitSupportPolicy.isSupported(
             major: v.major,
             minor: v.minor,
-            patch: v.patch
+            patch: v.patch,
+            build: build
         )
     }
     var body: some View {
