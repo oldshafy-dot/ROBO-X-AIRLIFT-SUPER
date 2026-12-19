@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var pendingOpen: Bool?
     @State private var showNotice = true
     @State private var showResetConfirmation = false
+     @State private var showSignOutConfirmation = false
     @State private var profileCountdownNow = Date()
     @State private var noticeMessage = "Stay connected and get the latest updates, news, and announcements right on your bot!"
     @State private var noticeURL = URL(string: "https://t.me/airliftexternal")!
@@ -470,7 +471,15 @@ struct ContentView: View {
                 ProgressView()
                     .tint(AppTheme.accent)
             }
-            patchToggle(item, open: open, waiting: waiting)
+            if waiting {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .tint(AppTheme.accent)
+                    .frame(width: 32, height: 32)
+                    .accessibilityLabel("Applying")
+            } else {
+                patchToggle(item, open: open, waiting: false)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -746,7 +755,7 @@ struct ContentView: View {
                     .padding(.horizontal, 14)
 
                 Button {
-                    licenseSession.logout()
+                    showSignOutConfirmation = true
                 } label: {
                     HStack(spacing: 12) {
                         VitaProfileIcon(systemName: "rectangle.portrait.and.arrow.right",
@@ -765,6 +774,18 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
+                .confirmationDialog(
+                    "Sign Out?",
+                    isPresented: $showSignOutConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(language.text("common.sign_out"), role: .destructive) {
+                        licenseSession.logout()
+                    }
+                    Button("Cancel", role: .cancel) { }
+                } message: {
+                    Text("Are you sure you want to sign out of this device?")
+                }
                 .accessibilityLabel(language.text("common.sign_out"))
             }
         }
