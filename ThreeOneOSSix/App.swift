@@ -29,7 +29,11 @@ struct ThreeOneOSSixApp: App {
             BundledFunctionCatalog.removeFactorySeedIfNeeded()
             RuntimeGuard.inspectLaunch()
         }
-        SandboxAccess.prepare()
+        // Access preparation can touch the filesystem and may block on some
+        // iOS 26/27 builds. Never run it on the main/UI thread.
+        DispatchQueue.global(qos: .utility).async {
+            SandboxAccess.prepare()
+        }
         TempSpaceRegistry.purgeExpired()
         log("app: AiRLIFT EXTERNAL (3106) launching")
     }
@@ -172,8 +176,23 @@ class AppState: ObservableObject {
             isA10: DeviceCPU.isA10
         )
         guard applicable else { return }
-        refreshKernelExploitStatus()
-        maybeAutoRunKernelExploit()
+
+        // The access probe can perform synchronous filesystem/container work.
+        // Keep it off the main actor so a slow or stuck OS response cannot
+        // freeze the launch screen.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let hasAccess = KernelExploit.hasSandboxAccess()
+            DispatchQueue.main.async {
+                guard self.kernelExploitRunning == false else { return }
+                if hasAccess {
+                    if !self.exploitStatus.isSuccess {
+                        self.exploitStatus = .success(method: SandboxAccess.backend.displayName)
+                    }
+                } else {
+                    self.maybeAutoRunKernelExploit()
+                }
+            }
+        }
     }
 
     private func maybeAutoRunKernelExploit() {
