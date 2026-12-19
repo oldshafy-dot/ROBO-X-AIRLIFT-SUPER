@@ -67,7 +67,7 @@ struct SettingsView: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("ROBO IOS")
+                Text("Robo Super")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                 Text(language.text("settings.subtitle"))
