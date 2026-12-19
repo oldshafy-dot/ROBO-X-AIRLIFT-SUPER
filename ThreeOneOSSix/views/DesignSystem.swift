@@ -16,7 +16,7 @@ enum AppTheme {
 
     // FIXED accent: deep charcoal/black – diamond-glass monochrome
     static var accent: Color {
-        Color(hex: defaultAccentHex)
+        Color(red: 0.9490196, green: 0.9490196, blue: 0.9490196)
     }
 
     // Always light mode
