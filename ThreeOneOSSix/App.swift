@@ -35,7 +35,7 @@ struct ThreeOneOSSixApp: App {
             SandboxAccess.prepare()
         }
         TempSpaceRegistry.purgeExpired()
-        log("app: AiRLIFT EXTERNAL (3106) launching")
+        log("app: Robo Super launching")
     }
 
     var body: some Scene {
