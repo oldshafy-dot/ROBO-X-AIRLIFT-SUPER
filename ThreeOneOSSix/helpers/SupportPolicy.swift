@@ -44,21 +44,6 @@ enum ExploitSupportPolicy {
     /// Devices below iOS 26.6.0 stop at launch and never enter access preparation.
     static let minimumSupportedIOS = (major: 26, minor: 6, patch: 0)
 
-    /// UI/test launch floor only. This does NOT grant patch/access capability.
-    /// iOS 26.5.2 may enter the app for UI/integration testing, while the
-    /// existing capability policy remains unchanged and continues to gate
-    /// privileged device access and patch operations.
-    static let minimumUILaunchIOS = (major: 26, minor: 5, patch: 2)
-
-    static func isUILaunchSupported(major: Int, minor: Int, patch: Int) -> Bool {
-        guard major >= 0, minor >= 0, patch >= 0 else { return false }
-        if major > minimumUILaunchIOS.major { return true }
-        if major < minimumUILaunchIOS.major { return false }
-        if minor > minimumUILaunchIOS.minor { return true }
-        if minor < minimumUILaunchIOS.minor { return false }
-        return patch >= minimumUILaunchIOS.patch
-    }
-
     /// Known freeze builds are refused before any access-preparation work.
     // No newer iOS builds are hard-blocked here. The minimum supported
     // launch version is 26.6.0; actual access capability remains determined
