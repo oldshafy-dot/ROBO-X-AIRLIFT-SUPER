@@ -147,7 +147,7 @@ private struct AppLaunchLoadingView: View {
         ZStack {
             AppTheme.pageBackground.ignoresSafeArea()
             VStack(spacing: 0) {
-                Text("AiRLIFT EXTERNAL")
+                Text("Robo Super")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                     .frame(maxWidth: .infinity)
@@ -199,7 +199,7 @@ struct LicenseActivationView: View {
                         VStack(spacing: 12) {
                             AppLogo(size: 80)
                                 .shadow(color: .black.opacity(0.14), radius: 16, x: 0, y: 6)
-                            Text("AiRLIFT EXTERNAL")
+                            Text("Robo Super")
                                 .font(.system(size: 28, weight: .heavy, design: .rounded))
                                 .foregroundStyle(AppTheme.primaryText)
                             Text("SECURITY SYSTEM")
@@ -492,7 +492,7 @@ struct RequiredContentUpdateView: View {
                 ScrollView {
                     VStack(spacing: 36) {
                         Spacer(minLength: 48)
-                        Text("AiRLIFT EXTERNAL")
+                        Text("Robo Super")
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(AppTheme.primaryText)
                         releaseNotes
