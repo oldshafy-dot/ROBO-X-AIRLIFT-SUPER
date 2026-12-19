@@ -173,143 +173,146 @@ struct LicenseActivationView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var session: LicenseSessionController
     @State private var licenseKey = ""
+    @State private var showSettings = false
 
     var body: some View {
         ZStack {
-            AppTheme.pageBackground.ignoresSafeArea()
-            // Subtle floating orbs for depth
-            Circle()
-                .fill(Color.white.opacity(0.55))
-                .frame(width: 280, height: 280)
-                .blur(radius: 60)
-                .offset(x: -100, y: -200)
-            Circle()
-                .fill(Color.black.opacity(0.04))
-                .frame(width: 220, height: 220)
-                .blur(radius: 50)
-                .offset(x: 130, y: 160)
+            Color.black.ignoresSafeArea()
+            VitaBannerVideo(isPlaying: true, resourceName: "background")
+                .ignoresSafeArea()
+                .scaleEffect(1.04)
+            Color.black.opacity(0.16).ignoresSafeArea()
+            FallingStarsBackground()
 
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 48)
-                        // Logo + name header
-                        VStack(spacing: 12) {
-                            AppLogo(size: 80)
-                                .shadow(color: .black.opacity(0.14), radius: 16, x: 0, y: 6)
-                            Text("Robo Super")
-                                .font(.system(size: 28, weight: .heavy, design: .rounded))
-                                .foregroundStyle(AppTheme.primaryText)
-                            Text("SECURITY SYSTEM")
-                                .font(.system(size: 11, weight: .semibold))
-                                .tracking(2.6)
-                                .foregroundStyle(AppTheme.secondaryText)
-                        }
-                        .padding(.bottom, 44)
-
-                        // Glass key card
-                        VStack(alignment: .leading, spacing: 14) {
-                            // Key input row
-                            HStack(spacing: 10) {
-                                Image(systemName: "key.fill")
-                                    .font(.system(size: 15, weight: .medium))
-                                    .foregroundStyle(AppTheme.secondaryText)
-                                    .accessibilityHidden(true)
-                                SecureField(language.text("license.key_placeholder"), text: $licenseKey)
-                                    .textContentType(.password)
-                                    .textInputAutocapitalization(.characters)
-                                    .autocorrectionDisabled()
-                                    .font(.system(size: 16, weight: .medium, design: .rounded))
-                                    .foregroundStyle(AppTheme.primaryText)
-                                    .disabled(session.isWorking)
-                                    .accessibilityLabel(language.text("license.key_accessibility"))
-                                if !licenseKey.isEmpty {
-                                    Button { licenseKey = "" } label: {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(AppTheme.tertiaryText)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.horizontal, 18)
-                            .frame(height: 56)
-                            .background(AppTheme.glassCardFill)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .strokeBorder(AppTheme.glassBorder, lineWidth: 1)
-                            )
-
-                            // Remember key toggle
-                            HStack {
-                                Text(language.text("license.remember_key"))
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(AppTheme.secondaryText)
-                                Spacer()
-                                RememberKeyToggle()
-                            }
-                            .padding(.horizontal, 4)
-                        }
-                        .padding(20)
-                        .background(AppTheme.glassCardFill)
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .strokeBorder(AppTheme.glassBorder, lineWidth: 1)
-                        )
-                        .shadow(color: .black.opacity(0.07), radius: 14, x: 0, y: 5)
-
-                        // Error message
-                        if let error = session.errorMessage {
-                            Label(language.licenseMessage(error), systemImage: "exclamationmark.triangle.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.orange)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 16)
-                        }
-
-                        // ACTIVATE button
-                        Button {
-                            Task {
-                                await session.beginActivation(licenseKey: licenseKey)
-                                if session.state == .authenticated { licenseKey = "" }
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                if session.isWorking {
-                                    ProgressView().tint(.white)
-                                } else {
-                                    Image(systemName: "lock.open.fill")
-                                }
-                                Text(session.isWorking
-                                     ? language.text("license.activating")
-                                     : language.text("license.activate").uppercased())
-                            }
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(AppTheme.accentGradient, in: Capsule())
-                            .shadow(color: .black.opacity(0.18), radius: 12, x: 0, y: 5)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(session.isWorking || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        .opacity(licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.55 : 1)
-                        .padding(.top, 22)
-
-                        Spacer(minLength: 48)
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "globe")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(width: 38, height: 38)
+                            .background(AppTheme.accent.opacity(0.12), in: Circle())
                     }
-                    .padding(.horizontal, 28)
-                    .frame(maxWidth: 420)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: geometry.size.height)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(language.text("settings.language"))
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 24)
+
+                            VStack(spacing: 14) {
+                                Text("ROBO SUPER")
+                                    .font(.system(size: 34, weight: .heavy))
+                                    .tracking(1.0)
+                                    .foregroundStyle(.white)
+                                Text("Secured Access")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.72))
+                            }
+
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text(language.text("license.key_title"))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .tracking(1.4)
+                                    .foregroundStyle(AppTheme.tertiaryText)
+
+                                HStack(spacing: 10) {
+                                    Image(systemName: "key.fill")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(AppTheme.tertiaryText)
+                                        .accessibilityHidden(true)
+
+                                    SecureField(language.text("license.key_placeholder"), text: $licenseKey)
+                                        .textContentType(.password)
+                                        .textInputAutocapitalization(.characters)
+                                        .autocorrectionDisabled()
+                                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                                        .foregroundStyle(.white)
+                                        .disabled(session.isWorking)
+                                        .accessibilityLabel(language.text("license.key_accessibility"))
+
+                                    if !licenseKey.isEmpty {
+                                        Button { licenseKey = "" } label: {
+                                            Image(systemName: "xmark.circle.fill")
+                                                .foregroundStyle(.white.opacity(0.55))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.horizontal, 18)
+                                .frame(height: 56)
+                                .background(Color.white.opacity(0.06), in: Capsule())
+                                .overlay(Capsule().stroke(AppTheme.accent.opacity(0.22), lineWidth: 1))
+
+                                Button {
+                                    Task {
+                                        _ = await session.beginActivation(licenseKey: licenseKey)
+                                        if session.state == .authenticated {
+                                            licenseKey = ""
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        if session.isWorking {
+                                            ProgressView().tint(.black)
+                                        } else {
+                                            Image(systemName: "key.fill")
+                                        }
+                                        Text(session.isWorking
+                                             ? language.text("license.activating")
+                                             : language.text("license.activate"))
+                                    }
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(.black)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 56)
+                                    .background(AppTheme.accent, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(session.isWorking || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                .opacity(licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.55 : 1)
+                                .padding(.top, 10)
+
+                                Text("No key? Contact your seller.")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.62))
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .padding(.top, 4)
+                            }
+                            .padding(.top, 24)
+
+                            if let error = session.errorMessage {
+                                Label(language.licenseMessage(error), systemImage: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.orange)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 18)
+                                    .accessibilityLabel(language.text("license.activation_error_accessibility", error))
+                            }
+
+                            Spacer(minLength: 36)
+                        }
+                        .padding(.horizontal, 28)
+                        .frame(maxWidth: 420)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: geometry.size.height)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                }
             }
         }
         .tint(AppTheme.accent)
-        .preferredColorScheme(.light)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(licenseScreen: true)
+        }
     }
 }
 
