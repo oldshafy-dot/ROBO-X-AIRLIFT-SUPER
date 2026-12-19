@@ -88,7 +88,15 @@ struct ContentView: View {
                 set: { if !$0 { controller.message = nil } }
             )
         ) {
-            Button(language.text("common.ok"), role: .cancel) { controller.message = nil }
+            if controller.canCleanRolledBackMemory {
+                Button("Clean Memory", role: .destructive) {
+                    controller.cleanRolledBackMemory(items: items)
+                }
+            } else {
+                Button(language.text("common.ok"), role: .cancel) {
+                    controller.message = nil
+                }
+            }
         } message: {
             Text(controller.message ?? "")
         }
