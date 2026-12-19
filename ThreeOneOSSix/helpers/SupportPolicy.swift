@@ -176,7 +176,11 @@ enum ExploitSupportPolicy {
         build: String,
         isA10: Bool = false
     ) -> Bool {
-        if (major, minor, patch) < minimumSupportedIOS {
+        if major < minimumSupportedIOS.major
+            || (major == minimumSupportedIOS.major && minor < minimumSupportedIOS.minor)
+            || (major == minimumSupportedIOS.major
+                && minor == minimumSupportedIOS.minor
+                && patch < minimumSupportedIOS.patch) {
             return false
         }
         if blockedIOSVersions.contains("\(major).\(minor).\(patch)") {
