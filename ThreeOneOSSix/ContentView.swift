@@ -475,10 +475,6 @@ struct ContentView: View {
             Spacer(minLength: 8)
             if waiting {
                 ProgressView()
-                    .tint(AppTheme.accent)
-            }
-            if waiting {
-                ProgressView()
                     .progressViewStyle(.circular)
                     .tint(AppTheme.accent)
                     .frame(width: 32, height: 32)
