@@ -328,6 +328,17 @@ final class LicenseSessionController: ObservableObject {
         )
     }
 
+    func fetchCategories(bundleID: String) async throws -> ContentCategoriesResponse {
+        guard let api else {
+            throw LicenseClientError.unconfigured("Unavailable.")
+        }
+        let token = try await authorizedAccessToken()
+        return try await api.categories(
+            accessToken: token,
+            bundleID: bundleID
+        )
+    }
+
     func downloadContentPackage(at url: URL) async throws -> Data {
         guard let api else {
             throw LicenseClientError.unconfigured("Unavailable.")
