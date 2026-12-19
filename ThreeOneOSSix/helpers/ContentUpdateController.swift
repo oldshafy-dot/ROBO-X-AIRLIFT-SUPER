@@ -164,6 +164,7 @@ final class ContentUpdateController: ObservableObject {
                 publicKey: session.manifestPublicKey
             )
             guard !isInstalled(manifest) else {
+                applyCategories(from: manifest.categories)
                 if requiredRelease?.releaseID == manifest.releaseID {
                     setRequiredRelease(nil)
                 }
