@@ -22,42 +22,54 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                if !embedded {
-                    AppTheme.pageBackground.ignoresSafeArea()
-                    VitaBannerVideo(isPlaying: true, resourceName: "background")
-                        .ignoresSafeArea()
-                        .scaleEffect(1.04)
-                    Color.black.opacity(0.16).ignoresSafeArea()
+        Group {
+            if embedded {
+                settingsContent
+            } else {
+                NavigationStack {
+                    settingsContent
                 }
-                Color.clear.ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        header
-                        languageSection
-                        if !licenseScreen {
-                            streamerSection
-                        }
-                        saveButton
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: 620)
-                    .frame(maxWidth: .infinity)
-                }
-                .scrollIndicators(.hidden)
             }
-            .toolbar(.hidden, for: .navigationBar)
         }
-        .background(Color.clear)
-        .preferredColorScheme(.light)
         .onAppear {
             let validLanguage = AppLanguage(rawValue: savedLanguageCode)
             if validLanguage == nil { savedLanguageCode = AppLanguage.english.rawValue }
             draftLanguageCode = (validLanguage ?? .english).rawValue
         }
+    }
+
+    private var settingsContent: some View {
+        ZStack {
+            AppTheme.pageBackground.ignoresSafeArea()
+
+            // The shared root video remains visible when Settings is embedded
+            // in the main tab layout. Standalone Settings owns its own player.
+            if !embedded {
+                VitaBannerVideo(isPlaying: true, resourceName: "background")
+                    .ignoresSafeArea()
+                    .scaleEffect(1.04)
+                Color.black.opacity(0.16).ignoresSafeArea()
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                    languageSection
+                    if !licenseScreen {
+                        streamerSection
+                    }
+                    saveButton
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 30)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .scrollContentBackground(.hidden)
+        }
+        .background(Color.clear)
     }
 
     // MARK: Header
@@ -154,10 +166,10 @@ struct SettingsView: View {
                 Text(showSaved ? language.text("settings.saved") : language.text("settings.save"))
             }
             .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.black)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(AppTheme.accentGradient, in: Capsule())
+            .background(Color.white, in: Capsule())
         }
         .buttonStyle(.plain)
     }
