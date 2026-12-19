@@ -709,6 +709,14 @@ struct ContentView: View {
                 )
             }
 
+            profileSection("Developer") {
+                VitaProfileRow(
+                    icon: "person.fill",
+                    title: "Developer Name",
+                    value: "Shafay"
+                )
+            }
+
             profileSection(language.text("common.account")) {
                 Button {
                     showResetConfirmation = true
