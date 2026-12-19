@@ -359,7 +359,7 @@ struct VitaLiquidTabBar: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? AppTheme.primaryText : Color.white)
+            .foregroundStyle(selected ? Color.black : Color.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
