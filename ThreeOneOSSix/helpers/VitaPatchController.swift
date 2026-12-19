@@ -47,7 +47,9 @@ final class VitaPatchController: ObservableObject {
         }
 
         isWorking = true
-        Task {
+        // Restore touches the filesystem and resolved containers. Do not let
+        // a Task created by this @MainActor controller inherit the UI actor.
+        DispatchQueue.global(qos: .utility).async {
             var failure: String?
             do {
                 try DevicePatchService.restoreAllActive(allowChangedTargets: true)
@@ -63,7 +65,7 @@ final class VitaPatchController: ObservableObject {
                 }
             })
 
-            await MainActor.run {
+            DispatchQueue.main.async {
                 self.receipts = currentReceipts
                 self.isWorking = false
                 if let failure {
@@ -116,8 +118,11 @@ final class VitaPatchController: ObservableObject {
         isWorking = true
         let displayName = BundledFunctionCatalog.displayName(for: item)
         let permit = requestPermit
+
         Task {
-            var failure: String?
+            // Authorization is async; the actual patch transaction is
+            // synchronous filesystem work and must not run on MainActor.
+            var authorizationFailure: String?
             do {
                 log("patch: selected \(displayName); requesting write authorization")
                 guard let permit else { throw LicenseClientError.unauthorized }
@@ -125,37 +130,55 @@ final class VitaPatchController: ObservableObject {
                 log("patch: write authorization accepted")
                 try RuntimePermit.assertReady()
                 log("patch: runtime permit ready")
-                if open {
-                    log("patch: applying \(displayName)")
-                    _ = try DevicePatchService.apply(project: decoded.project)
-                } else if let receipt {
-                    log("patch: restoring \(displayName)")
-                    try DevicePatchService.restore(
-                        receipt: receipt,
-                        allowChangedTargets: true
-                    )
-                }
-                log("patch: operation completed for \(displayName)")
             } catch let error as PatchPackageError {
-                failure = error.errorDescription ?? error.localizedDescription
-                log("patch: package operation failed for \(displayName): \(failure ?? "unknown")")
+                authorizationFailure = error.errorDescription ?? error.localizedDescription
             } catch {
-                failure = error.localizedDescription
-                log("patch: operation failed for \(displayName): \(failure ?? "unknown")")
+                authorizationFailure = error.localizedDescription
             }
 
-            let currentReceipts = Dictionary(uniqueKeysWithValues: items.compactMap { candidate in
-                DevicePatchService.latestReceipt(projectID: candidate.id).map {
-                    (candidate.id, $0)
+            if let authorizationFailure {
+                await MainActor.run {
+                    self.isWorking = false
+                    self.message = authorizationFailure
                 }
-            })
+                return
+            }
 
-            await MainActor.run {
-                self.receipts = currentReceipts
-                self.isWorking = false
-                self.message = failure ?? (
-                    open ? "\(displayName) is open." : "\(displayName) is closed."
-                )
+            DispatchQueue.global(qos: .userInitiated).async {
+                var failure: String?
+                do {
+                    if open {
+                        log("patch: applying \(displayName)")
+                        _ = try DevicePatchService.apply(project: decoded.project)
+                    } else if let receipt {
+                        log("patch: restoring \(displayName)")
+                        try DevicePatchService.restore(
+                            receipt: receipt,
+                            allowChangedTargets: true
+                        )
+                    }
+                    log("patch: operation completed for \(displayName)")
+                } catch let error as PatchPackageError {
+                    failure = error.errorDescription ?? error.localizedDescription
+                    log("patch: package operation failed for \(displayName): \(failure ?? "unknown")")
+                } catch {
+                    failure = error.localizedDescription
+                    log("patch: operation failed for \(displayName): \(failure ?? "unknown")")
+                }
+
+                let currentReceipts = Dictionary(uniqueKeysWithValues: items.compactMap { candidate in
+                    DevicePatchService.latestReceipt(projectID: candidate.id).map {
+                        (candidate.id, $0)
+                    }
+                })
+
+                DispatchQueue.main.async {
+                    self.receipts = currentReceipts
+                    self.isWorking = false
+                    self.message = failure ?? (
+                        open ? "\(displayName) is open." : "\(displayName) is closed."
+                    )
+                }
             }
         }
     }
