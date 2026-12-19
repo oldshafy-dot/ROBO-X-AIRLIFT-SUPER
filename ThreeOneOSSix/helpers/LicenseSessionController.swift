@@ -81,8 +81,6 @@ final class LicenseSessionController: ObservableObject {
     }
 
     func loginNotice() async -> (message: String, url: URL)? {
-        let fallbackMessage = "Stay connected and get the latest updates, news, and announcements right on your bot!"
-        guard let fallbackURL = URL(string: "https://t.me/airliftexternal") else { return nil }
         for _ in 0..<40 where api == nil {
             if case .loading = state {
                 try? await Task.sleep(nanoseconds: 100_000_000)
@@ -90,17 +88,21 @@ final class LicenseSessionController: ObservableObject {
             }
             break
         }
-        guard let api, let notice = await api.loginNotice() else {
-            return (fallbackMessage, fallbackURL)
+
+        // The login notice is server-controlled. If the API is unavailable,
+        // or the server marks it disabled, do not display a cached/default notice.
+        guard let api, let notice = await api.loginNotice(), notice.enabled else {
+            return nil
         }
-        guard notice.enabled else { return nil }
+
         let message = notice.message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty,
               message.count <= 500,
               let url = URL(string: notice.url),
               Self.allowedBotURL(url) else {
-            return (fallbackMessage, fallbackURL)
+            return nil
         }
+
         return (message, url)
     }
 
