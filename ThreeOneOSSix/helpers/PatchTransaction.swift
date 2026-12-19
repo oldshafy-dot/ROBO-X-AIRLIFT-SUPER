@@ -517,7 +517,42 @@ enum PatchTransaction {
         }
     }
 
-    static func latestReceipt(
+        /// Removes only transaction state that is already known to be rolled back or restored.
+    /// Active/prepared/applied transactions are never deleted by this cleanup.
+    static func cleanRolledBackTransactions(
+        backupRoot: URL,
+        fileManager: FileManager = .default
+    ) throws -> Int {
+        guard fileManager.fileExists(atPath: backupRoot.path) else { return 0 }
+        let projectDirectories = try fileManager.contentsOfDirectory(
+            at: backupRoot,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        )
+        var removed = 0
+        let decoder = PropertyListDecoder()
+
+        for projectDirectory in projectDirectories {
+            guard (try? projectDirectory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+            let transactions = try fileManager.contentsOfDirectory(
+                at: projectDirectory,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+            for transactionDirectory in transactions {
+                guard (try? transactionDirectory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                let journalURL = transactionDirectory.appendingPathComponent(journalFilename)
+                guard let data = try? Data(contentsOf: journalURL),
+                      let journal = try? decoder.decode(Journal.self, from: data) else { continue }
+                guard journal.status == .rolledBack || journal.status == .restored else { continue }
+                try fileManager.removeItem(at: transactionDirectory)
+                removed += 1
+            }
+        }
+        return removed
+    }
+
+static func latestReceipt(
         projectID: UUID,
         backupRoot: URL,
         fileManager: FileManager = .default
