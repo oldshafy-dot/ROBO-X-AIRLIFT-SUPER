@@ -82,7 +82,7 @@ struct ContentView: View {
         .tint(AppTheme.accent)
 .preferredColorScheme(.light)
         .alert(
-            "ROBO IOS",
+            "Robo Super",
             isPresented: Binding(
                 get: { controller.message != nil },
                 set: { if !$0 { controller.message = nil } }
@@ -436,7 +436,7 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 AppLogo(size: 52)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ROBO IOS")
+                    Text("Robo Super")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(AppTheme.primaryText)
                     Text(language.text("common.play_beyond_limits"))
@@ -512,7 +512,7 @@ struct ContentView: View {
                 VitaProfileRow(
                     icon: "info.circle.fill",
                     title: language.text("common.name"),
-                    value: "ROBO IOS"
+                    value: "Robo Super"
                 )
                 VitaProfileRow(
                     icon: "square.stack.3d.up.fill",
@@ -566,7 +566,7 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 AppLogo(size: 52)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ROBO IOS")
+                    Text("Robo Super")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(AppTheme.primaryText)
                     Text(language.text("common.play_beyond_limits").uppercased())
