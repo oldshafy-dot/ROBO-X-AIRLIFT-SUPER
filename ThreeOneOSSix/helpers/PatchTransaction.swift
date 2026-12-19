@@ -27,6 +27,23 @@ struct PatchRestoreInspection: Equatable {
     let changedTargets: [PatchTargetChange]
 }
 
+private enum PatchTransactionFailure: LocalizedError {
+    case writeFailed(path: String, underlying: String)
+    case verificationFailed(path: String, expected: String, actual: String)
+    case rollbackFailed(original: String, rollback: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .writeFailed(let path, let underlying):
+            return "Patch write failed at (path): (underlying)"
+        case .verificationFailed(let path, let expected, let actual):
+            return "Patch verification failed at (path). Expected SHA-256 (expected), got (actual)."
+        case .rollbackFailed(let original, let rollback):
+            return "Patch failed: (original). Rollback also failed: (rollback)."
+        }
+    }
+}
+
 enum PatchTransaction {
     private enum Status: String, Codable {
         case prepared
@@ -320,8 +337,37 @@ enum PatchTransaction {
                         fileManager: fileManager
                     )
                 }
-                guard try digestFile(resolved.target) == records[index].replacementDigest else {
-                    throw PatchPackageError.applyFailed
+
+                // A transient filesystem write can leave the target stale. Retry the
+                // exact same bytes once before failing the transaction.
+                var actualDigest = try digestFile(resolved.target)
+                if actualDigest != records[index].replacementDigest {
+                    if let backupCenter {
+                        try VerifiedFileWriter.write(
+                            resolved.rule.replacementData,
+                            to: resolved.target,
+                            feature: .patch,
+                            reason: "patch retry (project.name)/(resolved.rule.relativePath)",
+                            containerPath: roots[resolved.rule.bundleID]?.path,
+                            bundleID: resolved.rule.bundleID,
+                            center: backupCenter
+                        )
+                    } else {
+                        try atomicWrite(
+                            resolved.rule.replacementData,
+                            to: resolved.target,
+                            preservingExistingAttributes: true,
+                            fileManager: fileManager
+                        )
+                    }
+                    actualDigest = try digestFile(resolved.target)
+                }
+                guard actualDigest == records[index].replacementDigest else {
+                    throw PatchTransactionFailure.verificationFailed(
+                        path: resolved.target.path,
+                        expected: records[index].replacementDigest.map { String(format: "%02x", $0) }.joined(),
+                        actual: actualDigest.map { String(format: "%02x", $0) }.joined()
+                    )
                 }
             }
             journal.status = .applied
@@ -332,6 +378,7 @@ enum PatchTransaction {
                 journalURL: journalURL
             )
         } catch {
+            let originalFailure = error
             do {
                 try restoreRecords(
                     records,
@@ -345,8 +392,19 @@ enum PatchTransaction {
                 try writeJournal(journal, to: journalURL)
             } catch {
                 // Preserve the prepared journal and backups for explicit recovery.
+                throw PatchTransactionFailure.rollbackFailed(
+                    original: String(describing: originalFailure),
+                    rollback: String(describing: error)
+                )
             }
-            throw PatchPackageError.applyFailed
+
+            if let failure = originalFailure as? PatchTransactionFailure {
+                throw failure
+            }
+            throw PatchTransactionFailure.writeFailed(
+                path: project.name,
+                underlying: String(describing: originalFailure)
+            )
         }
     }
 
