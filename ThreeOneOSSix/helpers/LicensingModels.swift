@@ -258,6 +258,43 @@ struct ContentGameDescriptor: Codable, Identifiable, Equatable, Hashable {
     }
 }
 
+struct ContentCategoryFunctionDescriptor: Codable, Equatable, Hashable {
+    let packageID: String
+    let name: String
+    let description: String
+    let icon: String?
+    let game: String?
+    let sortOrder: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case packageID
+        case name
+        case description
+        case icon
+        case game
+        case sortOrder
+    }
+}
+
+struct ContentCategoryDescriptor: Codable, Equatable, Hashable, Identifiable {
+    let id: String
+    let name: String
+    let icon: String
+    let parentId: String?
+    let sortOrder: Int
+    let functions: [ContentCategoryFunctionDescriptor]
+    let subcategories: [ContentCategoryDescriptor]
+
+    var isSubcategory: Bool { parentId != nil }
+}
+
+struct ContentCategoriesResponse: Codable, Equatable {
+    let catalog: String
+    let gameId: String?
+    let directFunctions: [ContentCategoryFunctionDescriptor]
+    let categories: [ContentCategoryDescriptor]
+}
+
 struct ContentReleaseManifest: Codable, Identifiable, Equatable {
     let product: String
     let releaseID: String
@@ -265,6 +302,7 @@ struct ContentReleaseManifest: Codable, Identifiable, Equatable {
     let name: String?
     let description: String?
     let required: Bool
+    let categories: ContentCategoriesResponse?
     let packages: [ContentPackageDescriptor]
 
     var id: String { releaseID }
@@ -276,6 +314,7 @@ struct ContentReleaseManifest: Codable, Identifiable, Equatable {
         case name
         case description
         case required
+        case categories
         case packages
     }
 }
@@ -288,6 +327,8 @@ struct ContentPackageDescriptor: Codable, Equatable {
     let icon: String?
     let game: String?
     let sort: Int?
+    let category: String?
+    let subcategory: String?
     let url: String
     let sha256: String
     let size: Int?
@@ -300,6 +341,8 @@ struct ContentPackageDescriptor: Codable, Equatable {
         case icon
         case game
         case sort
+        case category
+        case subcategory
         case url
         case sha256
         case size
