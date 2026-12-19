@@ -148,6 +148,16 @@ final class VitaPatchController: ObservableObject {
                 var failure: String?
                 do {
                     if open {
+                        // Enforce a single active patch. If another patch is
+                        // currently applied, restore it first, then apply the
+                        // requested patch. Never leave two patches active at once.
+                        let activeReceipts = DevicePatchService.allActiveReceipts()
+                        let otherReceipts = activeReceipts.filter { $0.projectID != item.id }
+                        if !otherReceipts.isEmpty {
+                            log("patch: restoring \(otherReceipts.count) active patch(es) before applying \(displayName)")
+                            try DevicePatchService.restoreAllActive(allowChangedTargets: true)
+                            log("patch: previous active patch(es) restored")
+                        }
                         log("patch: applying \(displayName)")
                         _ = try DevicePatchService.apply(project: decoded.project)
                     } else if let receipt {
