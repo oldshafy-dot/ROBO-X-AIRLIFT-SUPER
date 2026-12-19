@@ -219,7 +219,8 @@ class AppState: ObservableObject {
     }
 
     func runKernelExploitIfNeeded() {
-        refreshKernelExploitStatus()
+        // Do not synchronously probe the filesystem here: this method can be
+        // called directly from a SwiftUI tap handler on the main thread.
         guard ExploitRetryPolicy.canStart(
             isRunning: kernelExploitRunning,
             isSuccess: exploitStatus.isSuccess
