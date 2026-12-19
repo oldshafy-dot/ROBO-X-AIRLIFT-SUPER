@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-// MARK: - ROBO IOS Design System
+// MARK: - Robo Super Design System
 // Monochrome diamond-glass theme – always light, no accent color switching.
 
 enum AppTheme {
@@ -198,7 +198,7 @@ struct VitaTitleWordmark: View {
     var body: some View {
         VStack(spacing: 6) {
             AppLogo(size: 72)
-            Text("ROBO IOS")
+            Text("Robo Super")
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
                 .foregroundStyle(AppTheme.primaryText)
             Text("SECURITY SYSTEM")
@@ -207,7 +207,7 @@ struct VitaTitleWordmark: View {
                 .foregroundStyle(AppTheme.secondaryText)
         }
         .frame(maxWidth: maxWidth, alignment: .center)
-        .accessibilityLabel("ROBO IOS")
+        .accessibilityLabel("Robo Super")
     }
 }
 
@@ -517,7 +517,7 @@ struct StreamerPrivacyOverlay: View {
             AppTheme.pageBackground.ignoresSafeArea()
             VStack(spacing: 16) {
                 AppLogo(size: 60)
-                Text("ROBO IOS")
+                Text("Robo Super")
                     .font(.system(size: 27, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                 Text(language.text("license.streamer_mode"))
