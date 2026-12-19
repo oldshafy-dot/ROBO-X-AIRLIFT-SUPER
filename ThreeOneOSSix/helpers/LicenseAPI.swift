@@ -256,6 +256,20 @@ final class AccessChannel {
         }
     }
 
+    func resetDevice(accessToken: String) async throws -> DeviceResetResult {
+        try await send(
+            method: "POST",
+            path: Self.route([
+                0x2A, 0x6A, 0x7D, 0x3A, 0x25, 0x0C, 0x05, 0x04, 0x0B, 0x0D,
+                0x35, 0x63, 0x6D, 0x74, 0x5B, 0x41, 0x01, 0x4F, 0x47, 0xAF,
+                0xB9, 0xAC, 0xA3
+            ]),
+            body: EmptyObject(),
+            bearer: accessToken,
+            signed: true
+        )
+    }
+
     func categories(
         accessToken: String,
         bundleID: String
