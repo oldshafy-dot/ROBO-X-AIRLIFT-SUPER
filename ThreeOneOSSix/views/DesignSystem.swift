@@ -387,7 +387,90 @@ struct VitaLiquidTabBar: View {
     }
 }
 
-// MARK: - Banner video (always uses "banner" – no color-based switching)
+// MARK: - Persistent background video
+struct VitaBannerVideo: UIViewRepresentable, Equatable {
+    @Environment(\.scenePhase) private var scenePhase
+    var isPlaying: Bool
+    var resourceName: String = "background"
+
+    static func == (lhs: VitaBannerVideo, rhs: VitaBannerVideo) -> Bool {
+        lhs.isPlaying == rhs.isPlaying && lhs.resourceName == rhs.resourceName
+    }
+
+    func makeUIView(context: Context) -> VitaBannerPlayerView {
+        let view = VitaBannerPlayerView(resourceName: resourceName)
+        view.load()
+        view.setPlaying(isPlaying && scenePhase == .active)
+        return view
+    }
+
+    func updateUIView(_ uiView: VitaBannerPlayerView, context: Context) {
+        uiView.setPlaying(isPlaying && scenePhase == .active)
+    }
+}
+
+final class VitaBannerPlayerView: UIView {
+    override static var layerClass: AnyClass { AVPlayerLayer.self }
+
+    private let resourceName: String
+    private var playerLayerView: AVPlayerLayer { layer as! AVPlayerLayer }
+    private var looper: AVPlayerLooper?
+    private var player: AVQueuePlayer?
+    private var wantsPlayback = false
+
+    init(resourceName: String) {
+        self.resourceName = resourceName
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) {
+        self.resourceName = "background"
+        super.init(coder: coder)
+    }
+
+    func load() {
+        guard player == nil,
+              let url = Bundle.main.url(forResource: resourceName, withExtension: "mp4")
+                ?? Bundle.main.url(forResource: resourceName, withExtension: "mov") else {
+            backgroundColor = .black
+            return
+        }
+
+        let item = AVPlayerItem(url: url)
+        item.preferredForwardBufferDuration = 1
+        let queue = AVQueuePlayer(items: [])
+        queue.automaticallyWaitsToMinimizeStalling = false
+        queue.actionAtItemEnd = .none
+        queue.isMuted = true
+        queue.volume = 0
+        looper = AVPlayerLooper(player: queue, templateItem: item)
+        player = queue
+        playerLayerView.player = queue
+        playerLayerView.videoGravity = .resizeAspectFill
+        backgroundColor = .black
+    }
+
+    func setPlaying(_ playing: Bool) {
+        wantsPlayback = playing
+        if playing {
+            if player == nil { load() }
+            playerLayerView.player = player
+            player?.isMuted = true
+            player?.volume = 0
+            player?.play()
+        } else {
+            player?.pause()
+        }
+    }
+
+    deinit {
+        player?.pause()
+        playerLayerView.player = nil
+        looper = nil
+        player = nil
+    }
+}
+
 struct VitaBannerVideo: UIViewRepresentable, Equatable {
     var isPlaying: Bool
     var resourceName: String = "banner"
