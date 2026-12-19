@@ -18,6 +18,10 @@ struct LicenseClientConfiguration {
     }
 }
 
+struct DeviceResetResult: Decodable {
+    let ok: Bool
+}
+
 struct OperationLease: Decodable {
     let lease: String
     let expiresAt: String
