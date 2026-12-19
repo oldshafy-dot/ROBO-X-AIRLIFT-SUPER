@@ -757,7 +757,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				3105A211,
-				3105A228,			);
+				3105A228,
+				AIRA020B /* background.mp4 in Resources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
