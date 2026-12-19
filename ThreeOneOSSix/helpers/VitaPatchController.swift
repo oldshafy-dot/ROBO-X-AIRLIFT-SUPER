@@ -5,6 +5,7 @@ final class VitaPatchController: ObservableObject {
     @Published private(set) var receipts: [UUID: PatchTransactionReceipt] = [:]
     @Published private(set) var isWorking = false
     @Published var message: String?
+    @Published private(set) var canCleanRolledBackMemory = false
     var licenseAllowsApply: () -> Bool = { false }
     var requestPermit: ((UUID, Data, Bool) async throws -> Void)?
 
@@ -86,6 +87,35 @@ final class VitaPatchController: ObservableObject {
         pending.forEach { $0() }
     }
 
+    /// Removes only transactions already marked rolled back/restored.
+    /// It never deletes active or prepared transactions and never forces an apply.
+    func cleanRolledBackMemory(items: [PatchLibraryItem]) {
+        guard !isWorking else { return }
+        isWorking = true
+        DispatchQueue.global(qos: .utility).async {
+            var failure: String?
+            var removed = 0
+            do {
+                removed = try DevicePatchService.cleanRolledBackTransactions()
+            } catch {
+                failure = error.localizedDescription
+            }
+            let currentReceipts = Dictionary(uniqueKeysWithValues: items.compactMap { candidate in
+                DevicePatchService.latestReceipt(projectID: candidate.id).map { (candidate.id, $0) }
+            })
+            DispatchQueue.main.async {
+                self.receipts = currentReceipts
+                self.isWorking = false
+                self.canCleanRolledBackMemory = false
+                if let failure {
+                    self.message = "Could not clean rolled-back patch memory. \(failure)"
+                } else {
+                    log("patch: cleaned \(removed) rolled-back/restored transaction(s)")
+                    self.message = nil
+                }
+            }
+        }
+    }
     func isOpen(_ item: PatchLibraryItem) -> Bool {
         receipts[item.id] != nil
     }
@@ -185,6 +215,7 @@ final class VitaPatchController: ObservableObject {
                 DispatchQueue.main.async {
                     self.receipts = currentReceipts
                     self.isWorking = false
+                    self.canCleanRolledBackMemory = failure?.localizedCaseInsensitiveContains("Any earlier writes were rolled back") == true
                     self.message = failure ?? (
                         open ? "\(displayName) is open." : "\(displayName) is closed."
                     )
