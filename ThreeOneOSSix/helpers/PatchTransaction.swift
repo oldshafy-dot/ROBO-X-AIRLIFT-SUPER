@@ -35,7 +35,7 @@ private enum PatchTransactionFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .writeFailed(let path, let underlying):
-            return "Patch write failed at (path): (underlying)"
+            return "Patch write failed at \(path): \(underlying)"
         case .verificationFailed(let path, let expected, let actual):
             return "Patch verification failed at (path). Expected SHA-256 (expected), got (actual)."
         case .rollbackFailed(let original, let rollback):
