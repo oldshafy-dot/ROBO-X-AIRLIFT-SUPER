@@ -200,6 +200,14 @@ enum SandboxAccess {
         writable: Bool = false,
         body: () throws -> T
     ) throws -> T {
+        // The app always has ordinary read/write access to its own data
+        // container. Do not send that path through the worse_query grant
+        // chain: a grant failure (-5/-6/-7) must never block a normal
+        // in-container patch write.
+        if isOwnAppContainerPath(directory) {
+            return try body()
+        }
+
         switch backend {
         case .kernel:
             return try body()
@@ -239,6 +247,15 @@ enum SandboxAccess {
                 backend: backend.displayName
             )
         }
+    }
+
+    private static func isOwnAppContainerPath(_ path: String) -> Bool {
+        let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+        let home = URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL.path
+        guard normalized == home || normalized.hasPrefix(home + "/") else {
+            return false
+        }
+        return true
     }
 
     static func release(_ handle: Int64) {
