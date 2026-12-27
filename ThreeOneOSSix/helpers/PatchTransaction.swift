@@ -304,50 +304,34 @@ enum PatchTransaction {
             for resolved in resolvedDirectories where !fileManager.fileExists(atPath: resolved.target.path) {
                 // The container-root grant is not always enough to create or
                 // write nested paths; ask for each target's own folder too.
-                let parentGrant = ContainerStore.grantContainerAccess(
-                    resolved.target.deletingLastPathComponent().path
-                )
-                if parentGrant >= 0 { targetGrants.append(parentGrant) }
-                try fileManager.createDirectory(
-                    at: resolved.target,
-                    withIntermediateDirectories: false
-                )
+                let parentPath = resolved.target.deletingLastPathComponent().path
+                try SandboxAccess.withGrant(
+                    directory: parentPath,
+                    writable: true
+                ) {
+                    try fileManager.createDirectory(
+                        at: resolved.target,
+                        withIntermediateDirectories: false
+                    )
+                }
             }
             for (index, resolved) in resolvedRules.enumerated() {
                 try beforeWrite?(index)
-                let parentGrant = ContainerStore.grantContainerAccess(
-                    resolved.target.deletingLastPathComponent().path
-                )
-                if parentGrant >= 0 { targetGrants.append(parentGrant) }
-                if let backupCenter {
-                    try VerifiedFileWriter.write(
-                        resolved.rule.replacementData,
-                        to: resolved.target,
-                        feature: .patch,
-                        reason: "patch \(project.name)/\(resolved.rule.relativePath)",
-                        containerPath: roots[resolved.rule.bundleID]?.path,
-                        bundleID: resolved.rule.bundleID,
-                        center: backupCenter
-                    )
-                } else {
-                    try atomicWrite(
-                        resolved.rule.replacementData,
-                        to: resolved.target,
-                        preservingExistingAttributes: true,
-                        fileManager: fileManager
-                    )
-                }
-
-                // A transient filesystem write can leave the target stale. Retry the
-                // exact same bytes once before failing the transaction.
-                var actualDigest = try digestFile(resolved.target)
-                if actualDigest != records[index].replacementDigest {
+                // A stale worse_query token can make the first write fail with
+                // EPERM/EACCES even though the grant itself succeeded. Route every
+                // actual patch write through the grant retry layer so an earlier
+                // failed write cannot poison the next write.
+                let parentPath = resolved.target.deletingLastPathComponent().path
+                try SandboxAccess.withGrant(
+                    directory: parentPath,
+                    writable: true
+                ) {
                     if let backupCenter {
                         try VerifiedFileWriter.write(
                             resolved.rule.replacementData,
                             to: resolved.target,
                             feature: .patch,
-                            reason: "patch retry (project.name)/(resolved.rule.relativePath)",
+                            reason: "patch \(project.name)/\(resolved.rule.relativePath)",
                             containerPath: roots[resolved.rule.bundleID]?.path,
                             bundleID: resolved.rule.bundleID,
                             center: backupCenter
@@ -359,6 +343,35 @@ enum PatchTransaction {
                             preservingExistingAttributes: true,
                             fileManager: fileManager
                         )
+                    }
+                }
+
+                // A transient filesystem write can leave the target stale. Retry the
+                // exact same bytes once before failing the transaction.
+                var actualDigest = try digestFile(resolved.target)
+                if actualDigest != records[index].replacementDigest {
+                    try SandboxAccess.withGrant(
+                        directory: parentPath,
+                        writable: true
+                    ) {
+                        if let backupCenter {
+                            try VerifiedFileWriter.write(
+                                resolved.rule.replacementData,
+                                to: resolved.target,
+                                feature: .patch,
+                                reason: "patch retry \(project.name)/\(resolved.rule.relativePath)",
+                                containerPath: roots[resolved.rule.bundleID]?.path,
+                                bundleID: resolved.rule.bundleID,
+                                center: backupCenter
+                            )
+                        } else {
+                            try atomicWrite(
+                                resolved.rule.replacementData,
+                                to: resolved.target,
+                                preservingExistingAttributes: true,
+                                fileManager: fileManager
+                            )
+                        }
                     }
                     actualDigest = try digestFile(resolved.target)
                 }
