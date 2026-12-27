@@ -167,9 +167,17 @@ enum SandboxAccess {
         case .worseQuery:
             var pathC = clean.utf8CString.map { Int8($0) }
             handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
-            if handle == -5, repairAccessCacheIfNeeded() {
-                pathC = clean.utf8CString.map { Int8($0) }
-                handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
+            if handle == -5 || handle == -6 || handle == -7 || handle == -8 {
+                // Token failures must repair the worse_query access cache before
+                // the patch transaction gives up. -6/-7/-8 are token failures too;
+                // previously only -5 triggered recovery, so a poisoned token could
+                // make every online patch fail even though the grant chain itself
+                // was recoverable.
+                if worse_query_reset_access_cache() {
+                    invalidateProbeCache()
+                    pathC = clean.utf8CString.map { Int8($0) }
+                    handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
+                }
             }
         case .unsupported:
             handle = -1
