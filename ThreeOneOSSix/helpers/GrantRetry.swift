@@ -121,7 +121,14 @@ enum GrantRetry {
         invalidate: () -> Void,
         body: () throws -> T
     ) throws -> T {
-        let firstGrant = grant(directory)
+        var firstGrant = grant(directory)
+        if firstGrant < 0 {
+            // A stale worse_query token can fail before the write body even runs.
+            // Clear the cached token and retry the grant once before surfacing
+            // the denial. This specifically covers token failures such as -6/-7.
+            invalidate()
+            firstGrant = grant(directory)
+        }
         guard firstGrant >= 0 else {
             throw GrantFailure.denied(code: firstGrant, path: directory, backend: backend)
         }
