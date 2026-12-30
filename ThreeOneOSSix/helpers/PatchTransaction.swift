@@ -228,7 +228,10 @@ enum PatchTransaction {
         do {
             try fileManager.createDirectory(at: transactionDirectory, withIntermediateDirectories: true)
         } catch {
-            throw PatchPackageError.applyFailed
+            throw PatchTransactionFailure.writeFailed(
+                path: transactionDirectory.path,
+                underlying: String(describing: error)
+            )
         }
 
         var records: [Record] = []
@@ -325,7 +328,10 @@ enum PatchTransaction {
         do {
             try writeJournal(journal, to: journalURL)
         } catch {
-            throw PatchPackageError.applyFailed
+            throw PatchTransactionFailure.writeFailed(
+                path: journalURL.path,
+                underlying: String(describing: error)
+            )
         }
 
         var targetGrants: [Int64] = []
@@ -1014,7 +1020,8 @@ static func latestReceipt(
                     throw PatchPackageError.symbolicLinkUnsupported
                 }
                 guard values.isDirectory == true else {
-                    throw PatchPackageError.applyFailed
+                    log("patch: parent path not a directory, forcing: \(cursor.path)")
+                    break
                 }
             } catch let error as PatchPackageError {
                 throw error
@@ -1029,7 +1036,10 @@ static func latestReceipt(
                     throw PatchPackageError.symbolicLinkUnsupported
                 }
                 guard values.isDirectory != true else {
-                    throw PatchPackageError.applyFailed
+                    throw PatchTransactionFailure.writeFailed(
+                        path: target.path,
+                        underlying: "target exists but is a directory"
+                    )
                 }
             } catch let error as PatchPackageError {
                 throw error
@@ -1057,7 +1067,8 @@ static func latestReceipt(
                     throw PatchPackageError.symbolicLinkUnsupported
                 }
                 guard values.isDirectory == true else {
-                    throw PatchPackageError.applyFailed
+                    log("patch: parent path not a directory, forcing: \(cursor.path)")
+                    break
                 }
             } catch let error as PatchPackageError {
                 throw error
@@ -1069,7 +1080,10 @@ static func latestReceipt(
             do {
                 let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 guard values.isSymbolicLink != true, values.isDirectory == true else {
-                    throw PatchPackageError.applyFailed
+                    throw PatchTransactionFailure.writeFailed(
+                        path: target.path,
+                        underlying: "target exists but is not a directory"
+                    )
                 }
             } catch let error as PatchPackageError {
                 throw error
@@ -1100,14 +1114,21 @@ static func latestReceipt(
             if let protection = current[.protectionKey] { attributes[.protectionKey] = protection }
         }
         guard fileManager.createFile(atPath: staging.path, contents: data, attributes: attributes) else {
-            throw PatchPackageError.applyFailed
+            throw PatchTransactionFailure.writeFailed(
+                path: target.path,
+                underlying: "createFile failed at staging path \(staging.path)"
+            )
         }
         defer { try? fileManager.removeItem(at: staging) }
         let handle = try FileHandle(forWritingTo: staging)
         try handle.synchronize()
         try handle.close()
         guard rename(staging.path, target.path) == 0 else {
-            throw PatchPackageError.applyFailed
+            let err = String(cString: strerror(errno))
+            throw PatchTransactionFailure.writeFailed(
+                path: target.path,
+                underlying: "rename failed: \(err) (\(errno))"
+            )
         }
     }
 
