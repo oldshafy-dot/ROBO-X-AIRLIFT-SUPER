@@ -37,7 +37,7 @@ private enum PatchTransactionFailure: LocalizedError {
         case .writeFailed(let path, let underlying):
             return "Patch write failed at \(path): \(underlying)"
         case .verificationFailed(let path, let expected, let actual):
-            return "Patch verification failed at (path). Expected SHA-256 (expected), got (actual)."
+            return "Patch verification failed at \(path). Expected SHA-256 \(expected), got \(actual)."
         case .rollbackFailed(let original, let rollback):
             return "Patch failed: (original). Rollback also failed: (rollback)."
         }
@@ -339,8 +339,10 @@ enum PatchTransaction {
             for grant in targetGrants { SandboxAccess.release(grant) }
         }
 
+        var currentWritePath = project.name
         do {
             for resolved in resolvedDirectories where !fileManager.fileExists(atPath: resolved.target.path) {
+                currentWritePath = resolved.target.path
                 // The container-root grant is not always enough to create or
                 // write nested paths; ask for each target's own folder too.
                 let parentPath = resolved.target.deletingLastPathComponent().path
@@ -361,6 +363,7 @@ enum PatchTransaction {
                 // actual patch write through the grant retry layer so an earlier
                 // failed write cannot poison the next write.
                 let parentPath = resolved.target.deletingLastPathComponent().path
+                currentWritePath = resolved.target.path
                 let expectedDigest = records[index].replacementDigest
                 try SandboxAccess.withGrant(
                     directory: parentPath,
@@ -439,7 +442,7 @@ enum PatchTransaction {
                 throw failure
             }
             throw PatchTransactionFailure.writeFailed(
-                path: project.name,
+                path: currentWritePath,
                 underlying: String(describing: originalFailure)
             )
         }
