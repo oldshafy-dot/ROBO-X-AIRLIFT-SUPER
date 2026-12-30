@@ -233,7 +233,11 @@ enum PatchTransaction {
 
         var records: [Record] = []
         let createdDirectories = resolvedDirectories.compactMap { resolved -> DirectoryRecord? in
-            guard !fileManager.fileExists(atPath: resolved.target.path) else { return nil }
+            let parentPath = resolved.target.deletingLastPathComponent().path
+            let exists = (try? SandboxAccess.withGrant(directory: parentPath, writable: false) {
+                fileManager.fileExists(atPath: resolved.target.path)
+            }) ?? fileManager.fileExists(atPath: resolved.target.path)
+            guard !exists else { return nil }
             return DirectoryRecord(
                 bundleID: resolved.bundleID,
                 relativePath: resolved.relativePath,
@@ -242,7 +246,10 @@ enum PatchTransaction {
         }
         do {
             for resolved in resolvedRules {
-                let existed = fileManager.fileExists(atPath: resolved.target.path)
+                let parentPath = resolved.target.deletingLastPathComponent().path
+                let existed = (try? SandboxAccess.withGrant(directory: parentPath, writable: false) {
+                    fileManager.fileExists(atPath: resolved.target.path)
+                }) ?? fileManager.fileExists(atPath: resolved.target.path)
                 let backupFilename = existed ? "\(resolved.rule.id.uuidString).original" : nil
                 let appliedFilename = project.isPrivate
                     ? nil
@@ -250,7 +257,9 @@ enum PatchTransaction {
                 var originalDigest: Data?
                 if let backupFilename {
                     let backupURL = transactionDirectory.appendingPathComponent(backupFilename)
-                    try fileManager.copyItem(at: resolved.target, to: backupURL)
+                    try SandboxAccess.withGrant(directory: parentPath, writable: false) {
+                        try fileManager.copyItem(at: resolved.target, to: backupURL)
+                    }
                     originalDigest = try digestFile(backupURL)
                 }
                 let replacementDigest = digest(resolved.rule.replacementData)
@@ -322,44 +331,18 @@ enum PatchTransaction {
                 // actual patch write through the grant retry layer so an earlier
                 // failed write cannot poison the next write.
                 let parentPath = resolved.target.deletingLastPathComponent().path
+                let expectedDigest = records[index].replacementDigest
                 try SandboxAccess.withGrant(
                     directory: parentPath,
                     writable: true
                 ) {
-                    if let backupCenter {
-                        try VerifiedFileWriter.write(
-                            resolved.rule.replacementData,
-                            to: resolved.target,
-                            feature: .patch,
-                            reason: "patch \(project.name)/\(resolved.rule.relativePath)",
-                            containerPath: roots[resolved.rule.bundleID]?.path,
-                            bundleID: resolved.rule.bundleID,
-                            center: backupCenter
-                        )
-                    } else {
-                        try atomicWrite(
-                            resolved.rule.replacementData,
-                            to: resolved.target,
-                            preservingExistingAttributes: true,
-                            fileManager: fileManager
-                        )
-                    }
-                }
-
-                // A transient filesystem write can leave the target stale. Retry the
-                // exact same bytes once before failing the transaction.
-                var actualDigest = try digestFile(resolved.target)
-                if actualDigest != records[index].replacementDigest {
-                    try SandboxAccess.withGrant(
-                        directory: parentPath,
-                        writable: true
-                    ) {
+                    func performWrite(reason: String) throws {
                         if let backupCenter {
                             try VerifiedFileWriter.write(
                                 resolved.rule.replacementData,
                                 to: resolved.target,
                                 feature: .patch,
-                                reason: "patch retry \(project.name)/\(resolved.rule.relativePath)",
+                                reason: reason,
                                 containerPath: roots[resolved.rule.bundleID]?.path,
                                 bundleID: resolved.rule.bundleID,
                                 center: backupCenter
@@ -373,14 +356,25 @@ enum PatchTransaction {
                             )
                         }
                     }
-                    actualDigest = try digestFile(resolved.target)
-                }
-                guard actualDigest == records[index].replacementDigest else {
-                    throw PatchTransactionFailure.verificationFailed(
-                        path: resolved.target.path,
-                        expected: records[index].replacementDigest.map { String(format: "%02x", $0) }.joined(),
-                        actual: actualDigest.map { String(format: "%02x", $0) }.joined()
-                    )
+
+                    try performWrite(reason: "patch \(project.name)/\(resolved.rule.relativePath)")
+
+                    // A transient filesystem write can leave the target stale. Retry the
+                    // exact same bytes once before failing the transaction. Keep the
+                    // read/verify inside the grant because bad_query releases its
+                    // handle when this block returns.
+                    var actualDigest = try digestFile(resolved.target)
+                    if actualDigest != expectedDigest {
+                        try performWrite(reason: "patch retry \(project.name)/\(resolved.rule.relativePath)")
+                        actualDigest = try digestFile(resolved.target)
+                    }
+                    guard actualDigest == expectedDigest else {
+                        throw PatchTransactionFailure.verificationFailed(
+                            path: resolved.target.path,
+                            expected: expectedDigest.map { String(format: "%02x", $0) }.joined(),
+                            actual: actualDigest.map { String(format: "%02x", $0) }.joined()
+                        )
+                    }
                 }
             }
             journal.status = .applied
@@ -985,23 +979,38 @@ static func latestReceipt(
             cursor.appendPathComponent(component, isDirectory: true)
             guard fileManager.fileExists(atPath: cursor.path) else {
                 if allowMissingParents { break }
-                throw PatchPackageError.applyFailed
+                // Force-apply tolerance: on tightened sandboxes fileExists can
+                // report false before a grant; allow the write attempt to decide.
+                log("patch: parent missing/unreadable during validation, forcing: \(cursor.path)")
+                break
             }
-            let values = try cursor.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isSymbolicLink != true else {
-                throw PatchPackageError.symbolicLinkUnsupported
-            }
-            guard values.isDirectory == true else {
-                throw PatchPackageError.applyFailed
+            do {
+                let values = try cursor.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isSymbolicLink != true else {
+                    throw PatchPackageError.symbolicLinkUnsupported
+                }
+                guard values.isDirectory == true else {
+                    throw PatchPackageError.applyFailed
+                }
+            } catch let error as PatchPackageError {
+                throw error
+            } catch {
+                log("patch: parent attribute check skipped (forcing): \(cursor.path) error=\(error.localizedDescription)")
             }
         }
         if fileManager.fileExists(atPath: target.path) {
-            let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isSymbolicLink != true else {
-                throw PatchPackageError.symbolicLinkUnsupported
-            }
-            guard values.isDirectory != true else {
-                throw PatchPackageError.applyFailed
+            do {
+                let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isSymbolicLink != true else {
+                    throw PatchPackageError.symbolicLinkUnsupported
+                }
+                guard values.isDirectory != true else {
+                    throw PatchPackageError.applyFailed
+                }
+            } catch let error as PatchPackageError {
+                throw error
+            } catch {
+                log("patch: target attribute check skipped (forcing): \(target.path) error=\(error.localizedDescription)")
             }
         }
     }
@@ -1018,18 +1027,30 @@ static func latestReceipt(
         for component in components {
             cursor.appendPathComponent(component, isDirectory: true)
             guard fileManager.fileExists(atPath: cursor.path) else { break }
-            let values = try cursor.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isSymbolicLink != true else {
-                throw PatchPackageError.symbolicLinkUnsupported
-            }
-            guard values.isDirectory == true else {
-                throw PatchPackageError.applyFailed
+            do {
+                let values = try cursor.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isSymbolicLink != true else {
+                    throw PatchPackageError.symbolicLinkUnsupported
+                }
+                guard values.isDirectory == true else {
+                    throw PatchPackageError.applyFailed
+                }
+            } catch let error as PatchPackageError {
+                throw error
+            } catch {
+                log("patch: directory attribute check skipped (forcing): \(cursor.path) error=\(error.localizedDescription)")
             }
         }
         if fileManager.fileExists(atPath: target.path) {
-            let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isSymbolicLink != true, values.isDirectory == true else {
-                throw PatchPackageError.applyFailed
+            do {
+                let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isSymbolicLink != true, values.isDirectory == true else {
+                    throw PatchPackageError.applyFailed
+                }
+            } catch let error as PatchPackageError {
+                throw error
+            } catch {
+                log("patch: target directory attribute check skipped (forcing): \(target.path) error=\(error.localizedDescription)")
             }
         }
     }

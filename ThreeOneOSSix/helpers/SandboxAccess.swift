@@ -227,33 +227,52 @@ enum SandboxAccess {
             // available grant state after repeated online patches.
             let handle = grant(path: directory, writable: writable)
             guard handle >= 0 else {
-                throw GrantFailure.denied(
-                    code: handle,
-                    path: directory,
-                    backend: backend.displayName
-                )
+                // Forced fallback: some setups report a bad grant code but the
+                // target is still writable (or becomes writable after side
+                // effects). Try the write anyway before surfacing the denial.
+                log("sandbox: bad_query grant denied (\(handle)) for \(directory); attempting forced write")
+                do {
+                    return try body()
+                } catch {
+                    throw GrantFailure.denied(
+                        code: handle,
+                        path: directory,
+                        backend: backend.displayName
+                    )
+                }
             }
             defer { release(handle) }
             return try body()
         case .worseQuery:
 #if os(iOS)
-            return try GrantRetry.withRetry(
-                directory: directory,
-                backend: backend.displayName,
-                grant: { grant(path: $0, writable: writable) },
-                invalidate: { invalidateWorseQueryCache() },
-                body: body
-            )
+            do {
+                return try GrantRetry.withRetry(
+                    directory: directory,
+                    backend: backend.displayName,
+                    grant: { grant(path: $0, writable: writable) },
+                    invalidate: { invalidateWorseQueryCache() },
+                    body: body
+                )
+            } catch let grantError as GrantFailure {
+                // Forced fallback: when the grant chain denies access, attempt
+                // the write once more without a trusted grant. If it succeeds,
+                // keep going; otherwise surface the original grant failure.
+                log("sandbox: worse_query grant failed (\(grantError.diagnosticSummary)); attempting forced write")
+                do {
+                    return try body()
+                } catch {
+                    throw grantError
+                }
+            }
 #else
             _ = grant(path: directory, writable: writable)
             return try body()
 #endif
         case .unsupported:
-            throw GrantFailure.denied(
-                code: -1,
-                path: directory,
-                backend: backend.displayName
-            )
+            // Last-resort forced attempt: some devices report unsupported but
+            // the container path is still directly writable.
+            log("sandbox: unsupported backend for \(directory); attempting forced write")
+            return try body()
         }
     }
 
