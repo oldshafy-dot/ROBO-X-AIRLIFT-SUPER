@@ -257,10 +257,27 @@ enum PatchTransaction {
                 var originalDigest: Data?
                 if let backupFilename {
                     let backupURL = transactionDirectory.appendingPathComponent(backupFilename)
-                    try SandboxAccess.withGrant(directory: parentPath, writable: false) {
-                        try fileManager.copyItem(at: resolved.target, to: backupURL)
+                    do {
+                        try SandboxAccess.withGrant(directory: parentPath, writable: false) {
+                            if fileManager.fileExists(atPath: backupURL.path) {
+                                try? fileManager.removeItem(at: backupURL)
+                            }
+                            do {
+                                try fileManager.copyItem(at: resolved.target, to: backupURL)
+                            } catch {
+                                // Force fallback: copyItem can fail across grant
+                                // boundaries; read+write the bytes instead.
+                                let data = try Data(contentsOf: resolved.target)
+                                try data.write(to: backupURL, options: .atomic)
+                            }
+                        }
+                        originalDigest = try digestFile(backupURL)
+                    } catch {
+                        // Force apply: if the original cannot be backed up, keep
+                        // going without a restorable backup rather than blocking.
+                        log("patch: backup skipped (forcing apply) for \(resolved.target.path): \(error.localizedDescription)")
+                        originalDigest = nil
                     }
-                    originalDigest = try digestFile(backupURL)
                 }
                 let replacementDigest = digest(resolved.rule.replacementData)
                 if let appliedFilename {
@@ -270,13 +287,17 @@ enum PatchTransaction {
                         throw PatchPackageError.applyFailed
                     }
                 }
+                // If we couldn't capture a backup digest, treat as non-restorable
+                // original (force apply should still proceed).
+                let effectiveOriginalExisted = originalDigest == nil ? false : existed
+                let effectiveBackupFilename = originalDigest == nil ? nil : backupFilename
                 records.append(Record(
                     ruleID: resolved.rule.id,
                     bundleID: resolved.rule.bundleID,
                     relativePath: resolved.rule.relativePath,
                     containerFingerprint: containerFingerprint(resolved.containerRoot),
-                    originalExisted: existed,
-                    backupFilename: backupFilename,
+                    originalExisted: effectiveOriginalExisted,
+                    backupFilename: effectiveBackupFilename,
                     originalDigest: originalDigest,
                     replacementDigest: replacementDigest,
                     appliedFilename: appliedFilename
@@ -285,7 +306,10 @@ enum PatchTransaction {
         } catch let error as PatchPackageError {
             throw error
         } catch {
-            throw PatchPackageError.applyFailed
+            throw PatchTransactionFailure.writeFailed(
+                path: project.name,
+                underlying: String(describing: error)
+            )
         }
 
         let journalURL = transactionDirectory.appendingPathComponent(journalFilename)
