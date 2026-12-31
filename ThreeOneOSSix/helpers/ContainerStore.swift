@@ -90,24 +90,14 @@ enum ContainerStore {
         "com.apple.compass", "com.apple.Magnifier", "com.apple.DocumentsApp"
     ]
 
-    /// A candidate container path is stale when the OS says it no longer
-    /// exists (e.g. after the target app was reinstalled and got a new UUID).
-    /// Sandbox denials (EPERM/EACCES) are inconclusive and kept.
-    private static func containerPathIsNotStale(_ path: String) -> Bool {
-        var st = stat()
-        if lstat(path, &st) == 0 { return true }
-        return errno != ENOENT
-    }
-
     static func resolveAppContainerPath(bundleID: String) -> String? {
         guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
             return nil
         }
-        // On worse_query the live containermanagerd container index is the
-        // most reliable source after a target app is reinstalled: the
-        // LaunchServices / MCM maps can still hand out the previous container
-        // UUID, and a symlink to that dead path makes the token query fail
-        // with -6 (copyToken returns NULL).
+        // On worse_query prefer the live containermanagerd container index:
+        // after a target app is reinstalled the LaunchServices / MCM maps can
+        // still hand out the previous container UUID, and a symlink to that
+        // dead path makes the token query fail with -6 (copyToken returns NULL).
         if SandboxAccess.backend == .worseQuery {
             if let mapped = worse_query_identifier_paths()[bundleID],
                isApplicationContainerPath(mapped) {
@@ -123,22 +113,15 @@ enum ContainerStore {
         // The LaunchServices store pairs a bundle id with its data container
         // even when MCM activation and the metadata plist are unavailable.
         if let mapped = launchServicesSnapshot()?.containerPath(forBundleID: bundleID),
-           isApplicationContainerPath(mapped),
-           containerPathIsNotStale(mapped) {
+           isApplicationContainerPath(mapped) {
             log("patch: LaunchServices store resolved \(bundleID)")
             return mapped
-        } else if let mapped = launchServicesSnapshot()?.containerPath(forBundleID: bundleID),
-                  isApplicationContainerPath(mapped) {
-            log("patch: LaunchServices store returned stale container for \(bundleID): \(mapped)")
         }
         var lookupError: NSString?
         if let path = MCMActivateContainerPath(2, bundleID, false, &lookupError),
            isApplicationContainerPath(path) {
-            if containerPathIsNotStale(path) {
-                log("patch: MHA-C2 resolved \(bundleID)")
-                return path
-            }
-            log("patch: MHA-C2 returned stale container for \(bundleID): \(path)")
+            log("patch: MHA-C2 resolved \(bundleID)")
+            return path
         }
         let detail = lookupError.map(String.init) ?? "unavailable"
         log("patch: MHA-C2 could not resolve \(bundleID), detail=\(detail)")
